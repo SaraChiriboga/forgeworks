@@ -26,7 +26,7 @@ class Api::ProductDecisions::Update < ApiAction
       options_json: opts_json,
       validation_rules: val_rules
     ) do |operation, updated|
-      if updated
+      if operation.saved?
         json ProductDecisionSerializer.new(updated)
       else
         json({message: "error de validación al actualizar decisión", errors: operation.errors}, status: 422)

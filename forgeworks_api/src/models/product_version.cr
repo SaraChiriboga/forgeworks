@@ -5,9 +5,10 @@ class ProductVersion < BaseModel
     column status : String = "draft" # "draft", "published"
     column schema_snapshot : JSON::Any?      # jsonb en PostgreSQL, nulo en draft
     column sha_hash : String?                # nulo en draft, SHA-256 al publicar
+    has_many product_decisions : ProductDecision
+    has_many product_variables : ProductVariable
+    has_many product_resource_consumptions : ProductResourceConsumption
   end
-
-  has_many product_decisions : ProductDecision
 
   def draft? : Bool
     status == "draft"

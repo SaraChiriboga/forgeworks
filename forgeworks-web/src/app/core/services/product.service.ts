@@ -78,6 +78,47 @@ export interface NewProductDecision {
   sort_order?: number;
 }
 
+export interface ProductVariable {
+  id: number;
+  product_version_id: number;
+  key: string;
+  expression: string;
+  description?: string | null;
+  eval_order: number;
+  dependencies: string[];
+  decision_refs: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NewProductVariable {
+  key: string;
+  expression: string;
+  description?: string | null;
+}
+
+export interface ProductResourceConsumption {
+  id: number;
+  product_version_id: number;
+  resource_id: number;
+  resource_name?: string | null;
+  resource_type?: string | null;
+  resource_unit?: string | null;
+  resource_cost_cents?: number | null;
+  expression: string;
+  description?: string | null;
+  dependencies: string[];
+  decision_refs: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NewProductResourceConsumption {
+  resource_id: number;
+  expression: string;
+  description?: string | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -138,5 +179,45 @@ export class ProductService {
     return this.http.put<ProductDecision[]>(`${this.apiUrl}/product_versions/${versionId}/decisions/reorder`, {
       ordered_ids: orderedIds
     });
+  }
+
+  getVariables(versionId: number): Observable<ProductVariable[]> {
+    return this.http.get<ProductVariable[]>(`${this.apiUrl}/product_versions/${versionId}/variables`);
+  }
+
+  createVariable(versionId: number, data: NewProductVariable): Observable<ProductVariable> {
+    return this.http.post<ProductVariable>(`${this.apiUrl}/product_versions/${versionId}/variables`, {
+      product_variable: data
+    });
+  }
+
+  updateVariable(variableId: number, data: Partial<NewProductVariable>): Observable<ProductVariable> {
+    return this.http.put<ProductVariable>(`${this.apiUrl}/product_variables/${variableId}`, {
+      product_variable: data
+    });
+  }
+
+  deleteVariable(variableId: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/product_variables/${variableId}`);
+  }
+
+  getResourceConsumptions(versionId: number): Observable<ProductResourceConsumption[]> {
+    return this.http.get<ProductResourceConsumption[]>(`${this.apiUrl}/product_versions/${versionId}/resource_consumptions`);
+  }
+
+  createResourceConsumption(versionId: number, data: NewProductResourceConsumption): Observable<ProductResourceConsumption> {
+    return this.http.post<ProductResourceConsumption>(`${this.apiUrl}/product_versions/${versionId}/resource_consumptions`, {
+      product_resource_consumption: data
+    });
+  }
+
+  updateResourceConsumption(consumptionId: number, data: Partial<NewProductResourceConsumption>): Observable<ProductResourceConsumption> {
+    return this.http.put<ProductResourceConsumption>(`${this.apiUrl}/product_resource_consumptions/${consumptionId}`, {
+      product_resource_consumption: data
+    });
+  }
+
+  deleteResourceConsumption(consumptionId: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/product_resource_consumptions/${consumptionId}`);
   }
 }

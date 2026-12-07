@@ -1,0 +1,2 @@
+class DeleteProductResourceConsumption < ProductResourceConsumption::DeleteOperation
+end

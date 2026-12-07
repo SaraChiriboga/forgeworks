@@ -6,10 +6,14 @@ import {
   Product,
   ProductVersion,
   ProductDecision,
+  ProductVariable,
+  ProductResourceConsumption,
   DecisionType,
   DecisionOptionItem,
   DecisionValidationRules
 } from '../../core/services/product.service';
+import { InventoryService, Resource } from '../../core/services/inventory.service';
+import { validateExpressionSyntax, ExpressionValidationResult } from '../../core/utils/expression-validator';
 import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown/dropdown.component';
 
 type StudioTab = 'decisiones' | 'variables' | 'costos' | 'reglas' | 'grafo' | 'publicar';
@@ -42,6 +46,7 @@ export class ProductoConfigurador implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private productService = inject(ProductService);
+  private inventoryService = inject(InventoryService);
 
   product = signal<Product | null>(null);
   isLoadingProduct = signal<boolean>(true);
@@ -60,6 +65,28 @@ export class ProductoConfigurador implements OnInit {
   decisionKeyManuallyEdited = false;
 
   previewAnswers = signal<Record<string, string | number>>({});
+
+  variables = signal<ProductVariable[]>([]);
+  variablesLoading = signal<boolean>(false);
+  variableSearch = signal<string>('');
+  showVariableModal = signal<boolean>(false);
+  isEditingVariable = signal<boolean>(false);
+  variableSaving = signal<boolean>(false);
+  editingVariableId: number | null = null;
+  formVariable = { key: '', expression: '', description: '' };
+  variableExprSignal = signal<string>('');
+
+  consumptions = signal<ProductResourceConsumption[]>([]);
+  consumptionsLoading = signal<boolean>(false);
+  workshopResources = signal<Resource[]>([]);
+  showConsumptionModal = signal<boolean>(false);
+  isEditingConsumption = signal<boolean>(false);
+  consumptionSaving = signal<boolean>(false);
+  editingConsumptionId: number | null = null;
+  formConsumption = { resource_id: '', expression: '', description: '' };
+  consumptionExprSignal = signal<string>('');
+
+  readonly helperFunctions = ['ceil(', 'floor(', 'round(', 'max(', 'min(', 'abs('];
 
   toasts = signal<ToastMessage[]>([]);
   private toastCounter = 0;
@@ -155,6 +182,44 @@ export class ProductoConfigurador implements OnInit {
     });
   });
 
+  filteredVariables = computed<ProductVariable[]>(() => {
+    const q = this.variableSearch().trim().toLowerCase();
+    return this.variables().filter(v => {
+      if (!q) return true;
+      return (
+        v.key.toLowerCase().includes(q) ||
+        v.expression.toLowerCase().includes(q) ||
+        (v.description || '').toLowerCase().includes(q)
+      );
+    });
+  });
+
+  resourceDropdownOptions = computed<DropdownOption[]>(() =>
+    this.workshopResources()
+      .filter(r => r.is_active)
+      .map(r => ({
+        value: String(r.id),
+        label: `${r.name} · ${r.unit} (${this.resourceTypeLabel(r.resource_type)})`
+      }))
+  );
+
+  availableVariableChips = computed<ProductVariable[]>(() => {
+    const editingId = this.isEditingVariable() ? this.editingVariableId : null;
+    return this.variables().filter(v => v.id !== editingId);
+  });
+
+  variableExpressionValidation = computed<ExpressionValidationResult>(() => {
+    const expr = this.variableExprSignal();
+    if (!expr.trim()) return { valid: false, error: null };
+    return validateExpressionSyntax(expr);
+  });
+
+  consumptionExpressionValidation = computed<ExpressionValidationResult>(() => {
+    const expr = this.consumptionExprSignal();
+    if (!expr.trim()) return { valid: false, error: null };
+    return validateExpressionSyntax(expr);
+  });
+
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
     const productId = Number(idParam);
@@ -163,6 +228,14 @@ export class ProductoConfigurador implements OnInit {
       return;
     }
     this.loadProduct(productId);
+    this.loadWorkshopResources();
+  }
+
+  loadWorkshopResources(): void {
+    this.inventoryService.getResources().subscribe({
+      next: (list) => this.workshopResources.set(list || []),
+      error: () => this.workshopResources.set([])
+    });
   }
 
   loadProduct(productId: number): void {
@@ -174,7 +247,7 @@ export class ProductoConfigurador implements OnInit {
         const firstVersion = prod.versions?.[0] || null;
         if (firstVersion) {
           this.selectedVersionId.set(firstVersion.id);
-          this.loadDecisions(firstVersion.id);
+          this.loadVersionData(firstVersion.id);
         }
       },
       error: () => {
@@ -189,7 +262,41 @@ export class ProductoConfigurador implements OnInit {
     const id = Number(versionIdStr);
     if (!id) return;
     this.selectedVersionId.set(id);
-    this.loadDecisions(id);
+    this.loadVersionData(id);
+  }
+
+  loadVersionData(versionId: number): void {
+    this.loadDecisions(versionId);
+    this.loadVariables(versionId);
+    this.loadConsumptions(versionId);
+  }
+
+  loadVariables(versionId: number): void {
+    this.variablesLoading.set(true);
+    this.productService.getVariables(versionId).subscribe({
+      next: (list) => {
+        this.variablesLoading.set(false);
+        this.variables.set(list || []);
+      },
+      error: () => {
+        this.variablesLoading.set(false);
+        this.variables.set([]);
+      }
+    });
+  }
+
+  loadConsumptions(versionId: number): void {
+    this.consumptionsLoading.set(true);
+    this.productService.getResourceConsumptions(versionId).subscribe({
+      next: (list) => {
+        this.consumptionsLoading.set(false);
+        this.consumptions.set(list || []);
+      },
+      error: () => {
+        this.consumptionsLoading.set(false);
+        this.consumptions.set([]);
+      }
+    });
   }
 
   loadDecisions(versionId: number): void {
@@ -470,6 +577,241 @@ export class ProductoConfigurador implements OnInit {
       case 'fecha': return 'Fecha';
       default: return type;
     }
+  }
+
+  resourceTypeLabel(type?: string | null): string {
+    switch (type) {
+      case 'consumible': return 'Consumible';
+      case 'capacidad': return 'Capacidad';
+      case 'perecedero': return 'Perecedero';
+      default: return type || 'Recurso';
+    }
+  }
+
+  openNewVariableModal(): void {
+    if (!this.canEdit()) return;
+    this.isEditingVariable.set(false);
+    this.editingVariableId = null;
+    this.formVariable = { key: '', expression: '', description: '' };
+    this.variableExprSignal.set('');
+    this.showVariableModal.set(true);
+  }
+
+  openEditVariableModal(variable: ProductVariable): void {
+    if (!this.canEdit()) return;
+    this.isEditingVariable.set(true);
+    this.editingVariableId = variable.id;
+    this.formVariable = {
+      key: variable.key,
+      expression: variable.expression,
+      description: variable.description || ''
+    };
+    this.variableExprSignal.set(variable.expression);
+    this.showVariableModal.set(true);
+  }
+
+  onVariableKeyInput(value: string): void {
+    this.formVariable.key = value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+  }
+
+  onVariableExpressionChange(value: string): void {
+    this.formVariable.expression = value;
+    this.variableExprSignal.set(value);
+  }
+
+  appendTokenToVariable(token: string): void {
+    const curr = this.formVariable.expression;
+    const spacer = curr.length > 0 && !curr.endsWith(' ') && !curr.endsWith('(') ? ' ' : '';
+    const next = `${curr}${spacer}${token}`;
+    this.onVariableExpressionChange(next);
+  }
+
+  saveVariable(): void {
+    const version = this.activeVersion();
+    if (!version || !this.canEdit()) return;
+
+    const cleanKey = this.formVariable.key.trim().toLowerCase();
+    const cleanExpr = this.formVariable.expression.trim();
+    if (!cleanKey || !cleanExpr) {
+      this.showToast('warning', 'Campos obligatorios', 'Ingresa la clave y la fórmula de la variable.');
+      return;
+    }
+
+    const check = validateExpressionSyntax(cleanExpr);
+    if (!check.valid) {
+      this.showToast('warning', 'Revisa la fórmula', check.error || 'Sintaxis inválida.');
+      return;
+    }
+
+    const payload = {
+      key: cleanKey,
+      expression: cleanExpr,
+      description: this.formVariable.description.trim() || null
+    };
+
+    this.variableSaving.set(true);
+    const req$ = this.isEditingVariable() && this.editingVariableId
+      ? this.productService.updateVariable(this.editingVariableId, payload)
+      : this.productService.createVariable(version.id, payload);
+
+    req$.subscribe({
+      next: () => {
+        this.variableSaving.set(false);
+        this.showVariableModal.set(false);
+        this.loadVariables(version.id);
+        this.showToast(
+          'success',
+          this.isEditingVariable() ? 'Variable actualizada' : 'Variable creada',
+          `v.${cleanKey} guardada con orden topológico actualizado.`
+        );
+      },
+      error: (err) => {
+        this.variableSaving.set(false);
+        const detail = this.extractBackendError(err);
+        this.showToast('error', 'No se pudo guardar la variable', detail);
+      }
+    });
+  }
+
+  deleteVariable(variable: ProductVariable): void {
+    const version = this.activeVersion();
+    if (!version || !this.canEdit()) return;
+
+    this.confirmModal.set({
+      isOpen: true,
+      title: `¿Eliminar variable "v.${variable.key}"?`,
+      message: 'Se eliminará esta fórmula y se recalculará el orden de evaluación del resto de variables.',
+      confirmText: 'Sí, eliminar',
+      cancelText: 'Cancelar',
+      isDestructive: true,
+      onConfirm: () => {
+        this.productService.deleteVariable(variable.id).subscribe({
+          next: () => {
+            this.loadVariables(version.id);
+            this.showToast('success', 'Variable eliminada', `Se retiró v.${variable.key}.`);
+          },
+          error: (err) => {
+            this.showToast('error', 'No se pudo eliminar', this.extractBackendError(err));
+          }
+        });
+      }
+    });
+  }
+
+  openNewConsumptionModal(): void {
+    if (!this.canEdit()) return;
+    this.isEditingConsumption.set(false);
+    this.editingConsumptionId = null;
+    this.formConsumption = { resource_id: '', expression: '', description: '' };
+    this.consumptionExprSignal.set('');
+    this.showConsumptionModal.set(true);
+  }
+
+  openEditConsumptionModal(cons: ProductResourceConsumption): void {
+    if (!this.canEdit()) return;
+    this.isEditingConsumption.set(true);
+    this.editingConsumptionId = cons.id;
+    this.formConsumption = {
+      resource_id: String(cons.resource_id),
+      expression: cons.expression,
+      description: cons.description || ''
+    };
+    this.consumptionExprSignal.set(cons.expression);
+    this.showConsumptionModal.set(true);
+  }
+
+  onConsumptionExpressionChange(value: string): void {
+    this.formConsumption.expression = value;
+    this.consumptionExprSignal.set(value);
+  }
+
+  appendTokenToConsumption(token: string): void {
+    const curr = this.formConsumption.expression;
+    const spacer = curr.length > 0 && !curr.endsWith(' ') && !curr.endsWith('(') ? ' ' : '';
+    const next = `${curr}${spacer}${token}`;
+    this.onConsumptionExpressionChange(next);
+  }
+
+  saveConsumption(): void {
+    const version = this.activeVersion();
+    if (!version || !this.canEdit()) return;
+
+    const resourceId = Number(this.formConsumption.resource_id);
+    const cleanExpr = this.formConsumption.expression.trim();
+    if (!resourceId || !cleanExpr) {
+      this.showToast('warning', 'Campos obligatorios', 'Selecciona un recurso e ingresa su fórmula de consumo.');
+      return;
+    }
+
+    const check = validateExpressionSyntax(cleanExpr);
+    if (!check.valid) {
+      this.showToast('warning', 'Revisa la fórmula', check.error || 'Sintaxis inválida.');
+      return;
+    }
+
+    const payload = {
+      resource_id: resourceId,
+      expression: cleanExpr,
+      description: this.formConsumption.description.trim() || null
+    };
+
+    this.consumptionSaving.set(true);
+    const req$ = this.isEditingConsumption() && this.editingConsumptionId
+      ? this.productService.updateResourceConsumption(this.editingConsumptionId, payload)
+      : this.productService.createResourceConsumption(version.id, payload);
+
+    req$.subscribe({
+      next: () => {
+        this.consumptionSaving.set(false);
+        this.showConsumptionModal.set(false);
+        this.loadConsumptions(version.id);
+        this.showToast(
+          'success',
+          this.isEditingConsumption() ? 'Consumo actualizado' : 'Recurso asociado',
+          'La fórmula de consumo quedó vinculada a esta versión.'
+        );
+      },
+      error: (err) => {
+        this.consumptionSaving.set(false);
+        this.showToast('error', 'No se pudo guardar el consumo', this.extractBackendError(err));
+      }
+    });
+  }
+
+  deleteConsumption(cons: ProductResourceConsumption): void {
+    const version = this.activeVersion();
+    if (!version || !this.canEdit()) return;
+
+    this.confirmModal.set({
+      isOpen: true,
+      title: `¿Desvincular "${cons.resource_name || 'este recurso'}"?`,
+      message: 'Este recurso dejará de descontarse automáticamente al cotizar o confirmar encargos de esta versión.',
+      confirmText: 'Sí, desvincular',
+      cancelText: 'Cancelar',
+      isDestructive: true,
+      onConfirm: () => {
+        this.productService.deleteResourceConsumption(cons.id).subscribe({
+          next: () => {
+            this.loadConsumptions(version.id);
+            this.showToast('success', 'Consumo eliminado', 'Se desvinculó el recurso correctamente.');
+          },
+          error: (err) => {
+            this.showToast('error', 'No se pudo eliminar', this.extractBackendError(err));
+          }
+        });
+      }
+    });
+  }
+
+  private extractBackendError(err: any): string {
+    const errors = err?.error?.errors;
+    if (errors && typeof errors === 'object') {
+      const firstKey = Object.keys(errors)[0];
+      if (firstKey && Array.isArray(errors[firstKey]) && errors[firstKey].length > 0) {
+        return errors[firstKey][0];
+      }
+    }
+    return err?.error?.message || 'Ocurrió un error al comunicarse con el servidor.';
   }
 
   formatCurrency(cents?: number): string {

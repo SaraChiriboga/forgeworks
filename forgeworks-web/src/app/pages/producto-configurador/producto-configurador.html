@@ -81,6 +81,7 @@
             <path d="M4 7h16M4 12h10M4 17h14" stroke-linecap="round" stroke-linejoin="round"></path>
           </svg>
           <span>Variables y Consumos</span>
+          <span class="pc__tab-count">{{ variables().length + consumptions().length }}</span>
         </button>
 
         <button type="button" (click)="setTab('costos')" class="pc__studio-tab" [class.pc__studio-tab--active]="activeTab() === 'costos'">
@@ -361,8 +362,225 @@
             }
           </div>
         </aside>
+      } @else if (activeTab() === 'variables') {
+        <!-- PANEL IZQUIERDO: VARIABLES DERIVADAS CON ORDEN TOPOLÓGICO (FW-203) -->
+        <section class="pc__panel pc__panel--vars">
+          <div class="pc__panel-header">
+            <div class="pc__panel-header-left">
+              <div class="pc__search-wrap">
+                <svg class="pc__search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.3-4.3"></path>
+                </svg>
+                <input
+                  type="search"
+                  [ngModel]="variableSearch()"
+                  (ngModelChange)="variableSearch.set($event)"
+                  placeholder="Buscar variable por clave o fórmula..."
+                  aria-label="Buscar variable derivada"
+                  class="pc__search-input"
+                />
+              </div>
+            </div>
+
+            @if (canEdit()) {
+              <button type="button" (click)="openNewVariableModal()" class="pc__btn-add">
+                <span>+</span>
+                <span>Nueva variable</span>
+              </button>
+            } @else {
+              <span class="pc__readonly-badge">Versión publicada · Solo lectura</span>
+            }
+          </div>
+
+          <div class="pc__panel-scroll">
+            @if (variablesLoading()) {
+              <div class="pc__empty">Cargando variables derivadas...</div>
+            } @else {
+              @for (variable of filteredVariables(); track variable.id; let isLast = $last) {
+                <div class="pc__var-step-row">
+                  <div class="pc__var-order-rail" aria-hidden="true">
+                    <span class="pc__var-order-badge">{{ variable.eval_order + 1 }}</span>
+                    @if (!isLast) {
+                      <span class="pc__var-order-line"></span>
+                    }
+                  </div>
+
+                  <article class="pc__decision-card pc__var-card">
+                    <div class="pc__decision-card-top">
+                      <div class="pc__decision-meta">
+                        <span class="pc__decision-key">v.{{ variable.key }}</span>
+                        <span class="pc__var-order-pill">Orden #{{ variable.eval_order + 1 }}</span>
+                      </div>
+
+                      @if (canEdit()) {
+                        <div class="pc__decision-actions">
+                          <button type="button" (click)="openEditVariableModal(variable)" title="Editar variable" class="pc__icon-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                          </button>
+                          <button type="button" (click)="deleteVariable(variable)" title="Eliminar variable" class="pc__icon-btn pc__icon-btn--delete">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="3 6 5 6 21 6"></polyline>
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                              <path d="M10 11v6M14 11v6"></path>
+                            </svg>
+                          </button>
+                        </div>
+                      }
+                    </div>
+
+                    <div class="pc__formula-box">
+                      <span class="pc__formula-eq">=</span>
+                      <code class="pc__formula-code">{{ variable.expression }}</code>
+                    </div>
+
+                    @if (variable.description) {
+                      <p class="pc__var-desc">{{ variable.description }}</p>
+                    }
+
+                    @if (variable.decision_refs.length > 0 || variable.dependencies.length > 0) {
+                      <div class="pc__var-deps">
+                        @for (dep of variable.dependencies; track dep) {
+                          <span class="pc__dep-chip pc__dep-chip--var">← v.{{ dep }}</span>
+                        }
+                        @for (decRef of variable.decision_refs; track decRef) {
+                          <span class="pc__dep-chip pc__dep-chip--dec">d.{{ decRef }}</span>
+                        }
+                      </div>
+                    }
+                  </article>
+                </div>
+              } @empty {
+                <div class="pc__empty">
+                  <div class="pc__empty-icon">
+                    <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                      <path d="M4 7h16M4 12h10M4 17h14" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                  </div>
+                  <h3 class="pc__empty-title">Sin variables derivadas todavía</h3>
+                  <p class="pc__empty-desc">
+                    Define fórmulas intermedias (como área, volumen o horas base) a partir de las decisiones d.* o de otras variables v.*. El sistema calcula automáticamente el orden de evaluación y previene ciclos.
+                  </p>
+                  @if (canEdit()) {
+                    <button type="button" (click)="openNewVariableModal()" class="pc__empty-btn">
+                      + Crear primera variable
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </div>
+
+          <div class="pc__panel-footer">
+            <span>{{ filteredVariables().length }} de {{ variables().length }} variables · Orden topológico calculado automáticamente</span>
+          </div>
+        </section>
+
+        <!-- PANEL DERECHO: CONSUMOS DINÁMICOS DE RECURSOS (FW-204) -->
+        <aside class="pc__panel pc__panel--consumptions">
+          <div class="pc__panel-header">
+            <div class="pc__panel-header-left">
+              <span class="pc__preview-kicker">Consumo de Recursos</span>
+              <span class="pc__tab-count">{{ consumptions().length }}</span>
+            </div>
+
+            @if (canEdit()) {
+              <button type="button" (click)="openNewConsumptionModal()" class="pc__btn-add pc__btn-add--forest">
+                <span>+</span>
+                <span>Asociar recurso</span>
+              </button>
+            }
+          </div>
+
+          <div class="pc__panel-scroll">
+            @if (consumptionsLoading()) {
+              <div class="pc__empty">Cargando consumos de recursos...</div>
+            } @else {
+              @for (cons of consumptions(); track cons.id) {
+                <article class="pc__decision-card">
+                  <div class="pc__decision-card-top">
+                    <div class="pc__decision-meta">
+                      <span class="pc__cons-name">{{ cons.resource_name || ('Recurso #' + cons.resource_id) }}</span>
+                      <span class="pc__cons-type-pill" [class.pc__cons-type-pill--cap]="cons.resource_type === 'capacidad'">
+                        {{ resourceTypeLabel(cons.resource_type) }}
+                      </span>
+                      @if (cons.resource_unit) {
+                        <span class="pc__decision-type-pill">{{ cons.resource_unit }}</span>
+                      }
+                    </div>
+
+                    @if (canEdit()) {
+                      <div class="pc__decision-actions">
+                        <button type="button" (click)="openEditConsumptionModal(cons)" title="Editar consumo" class="pc__icon-btn">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                          </svg>
+                        </button>
+                        <button type="button" (click)="deleteConsumption(cons)" title="Desvincular recurso" class="pc__icon-btn pc__icon-btn--delete">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                            <path d="M10 11v6M14 11v6"></path>
+                          </svg>
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="pc__formula-box">
+                    <span class="pc__formula-eq">=</span>
+                    <code class="pc__formula-code">{{ cons.expression }}</code>
+                    @if (cons.resource_unit) {
+                      <span class="pc__formula-unit">{{ cons.resource_unit }}</span>
+                    }
+                  </div>
+
+                  @if (cons.description) {
+                    <p class="pc__var-desc">{{ cons.description }}</p>
+                  }
+
+                  @if (cons.decision_refs.length > 0 || cons.dependencies.length > 0) {
+                    <div class="pc__var-deps">
+                      @for (dep of cons.dependencies; track dep) {
+                        <span class="pc__dep-chip pc__dep-chip--var">v.{{ dep }}</span>
+                      }
+                      @for (decRef of cons.decision_refs; track decRef) {
+                        <span class="pc__dep-chip pc__dep-chip--dec">d.{{ decRef }}</span>
+                      }
+                    </div>
+                  }
+                </article>
+              } @empty {
+                <div class="pc__empty">
+                  <div class="pc__empty-icon">
+                    <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                      <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                  </div>
+                  <h3 class="pc__empty-title">Sin recursos vinculados</h3>
+                  <p class="pc__empty-desc">
+                    Asocia materiales consumibles o capacidad horaria de tu inventario con fórmulas de consumo basadas en d.* y v.*.
+                  </p>
+                  @if (canEdit()) {
+                    <button type="button" (click)="openNewConsumptionModal()" class="pc__empty-btn">
+                      + Asociar primer recurso
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </div>
+
+          <div class="pc__panel-footer">
+            <span>{{ consumptions().length }} recursos vinculados a esta versión</span>
+          </div>
+        </aside>
       } @else {
-        <!-- CONTENEDOR LISTO PARA PRÓXIMAS HISTORIAS (FW-203, FW-204, SPRINT 3 Y 4) -->
+        <!-- CONTENEDOR LISTO PARA PRÓXIMAS HISTORIAS (SPRINT 3 Y 4) -->
         <section class="pc__panel pc__panel--full">
           <div class="pc__empty">
             <div class="pc__empty-icon">
@@ -373,9 +591,7 @@
             </div>
             <h3 class="pc__empty-title">Módulo listo para conectar</h3>
             <p class="pc__empty-desc">
-              @if (activeTab() === 'variables') {
-                Aquí vivirá el editor de Variables Derivadas con orden topológico (FW-203) y la tabla de Consumos de Recursos por expresión (FW-204).
-              } @else if (activeTab() === 'costos') {
+              @if (activeTab() === 'costos') {
                 Aquí vivirá el Modelo de Costos en centavos Int64 y las Etapas de Producción (FW-401 / W12).
               } @else if (activeTab() === 'reglas') {
                 Aquí vivirá el Constructor Visual de Reglas Anidadas Niveles 1 al 5 con traducción a lenguaje natural (FW-304 / W13).
@@ -567,6 +783,191 @@
           class="pc__modal-btn-submit"
         >
           {{ decisionSaving() ? 'Guardando...' : (isEditingDecision() ? 'Guardar cambios' : 'Crear decisión') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL CREAR / EDITAR VARIABLE DERIVADA -->
+@if (showVariableModal()) {
+  <div class="pc__modal-backdrop" (click)="showVariableModal.set(false)">
+    <div class="pc__modal" role="dialog" aria-modal="true" aria-labelledby="pc-var-title" (click)="$event.stopPropagation()">
+      <div class="pc__modal-header">
+        <h3 id="pc-var-title" class="pc__modal-title">
+          {{ isEditingVariable() ? 'Editar variable derivada' : 'Nueva variable derivada' }}
+        </h3>
+        <button type="button" (click)="showVariableModal.set(false)" class="pc__modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="pc__modal-body">
+        <div class="pc__modal-field">
+          <label for="pc-var-key" class="pc__modal-label">Clave de variable (v.) *</label>
+          <div class="pc__key-input-wrap">
+            <span class="pc__key-prefix">v.</span>
+            <input
+              id="pc-var-key"
+              type="text"
+              [ngModel]="formVariable.key"
+              (ngModelChange)="onVariableKeyInput($event)"
+              placeholder="area_m2, volumen_madera, horas_taller..."
+              class="pc__modal-input pc__modal-input--key"
+            />
+          </div>
+        </div>
+
+        <div class="pc__modal-field">
+          <label for="pc-var-expr" class="pc__modal-label">Fórmula aritmética *</label>
+          <input
+            id="pc-var-expr"
+            type="text"
+            [ngModel]="formVariable.expression"
+            (ngModelChange)="onVariableExpressionChange($event)"
+            placeholder="Ej: (d.largo * d.ancho) * 1.15"
+            class="pc__modal-input pc__modal-input--mono"
+          />
+          @if (formVariable.expression.trim()) {
+            @if (variableExpressionValidation().valid) {
+              <span class="pc__expr-feedback pc__expr-feedback--ok">✓ Sintaxis aritmética válida</span>
+            } @else {
+              <span class="pc__expr-feedback pc__expr-feedback--err">{{ variableExpressionValidation().error }}</span>
+            }
+          }
+        </div>
+
+        <div class="pc__token-helper">
+          <span class="pc__token-helper-label">Insertar referencia rápida:</span>
+          <div class="pc__token-helper-chips">
+            @for (dec of decisions(); track dec.id) {
+              <button type="button" (click)="appendTokenToVariable('d.' + dec.key)" class="pc__helper-chip pc__helper-chip--dec">
+                d.{{ dec.key }}
+              </button>
+            }
+            @for (v of availableVariableChips(); track v.id) {
+              <button type="button" (click)="appendTokenToVariable('v.' + v.key)" class="pc__helper-chip pc__helper-chip--var">
+                v.{{ v.key }}
+              </button>
+            }
+            @for (fn of helperFunctions; track fn) {
+              <button type="button" (click)="appendTokenToVariable(fn)" class="pc__helper-chip pc__helper-chip--fn">
+                {{ fn }})
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="pc__modal-field">
+          <label for="pc-var-desc" class="pc__modal-label">Descripción (opcional)</label>
+          <input
+            id="pc-var-desc"
+            type="text"
+            [(ngModel)]="formVariable.description"
+            placeholder="Ej: Superficie útil del tablero incluyendo merma de corte"
+            class="pc__modal-input"
+          />
+        </div>
+      </div>
+
+      <div class="pc__modal-footer">
+        <button type="button" (click)="showVariableModal.set(false)" class="pc__modal-btn-cancel">Cancelar</button>
+        <button
+          type="button"
+          (click)="saveVariable()"
+          [disabled]="variableSaving() || !formVariable.key.trim() || !variableExpressionValidation().valid"
+          class="pc__modal-btn-submit"
+        >
+          {{ variableSaving() ? 'Guardando...' : (isEditingVariable() ? 'Guardar cambios' : 'Crear variable') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL ASOCIAR / EDITAR CONSUMO DE RECURSO -->
+@if (showConsumptionModal()) {
+  <div class="pc__modal-backdrop" (click)="showConsumptionModal.set(false)">
+    <div class="pc__modal" role="dialog" aria-modal="true" aria-labelledby="pc-cons-title" (click)="$event.stopPropagation()">
+      <div class="pc__modal-header">
+        <h3 id="pc-cons-title" class="pc__modal-title">
+          {{ isEditingConsumption() ? 'Editar consumo de recurso' : 'Asociar recurso al producto' }}
+        </h3>
+        <button type="button" (click)="showConsumptionModal.set(false)" class="pc__modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="pc__modal-body">
+        <div class="pc__modal-field">
+          <label class="pc__modal-label">Recurso del inventario *</label>
+          <app-dropdown
+            [options]="resourceDropdownOptions()"
+            [value]="formConsumption.resource_id"
+            [searchable]="true"
+            searchPlaceholder="Buscar material o capacidad..."
+            (selectionChange)="formConsumption.resource_id = $event"
+            placeholder="Seleccionar recurso del taller..."
+          ></app-dropdown>
+        </div>
+
+        <div class="pc__modal-field">
+          <label for="pc-cons-expr" class="pc__modal-label">Fórmula de cantidad a consumir *</label>
+          <input
+            id="pc-cons-expr"
+            type="text"
+            [ngModel]="formConsumption.expression"
+            (ngModelChange)="onConsumptionExpressionChange($event)"
+            placeholder="Ej: ceil(v.area * 1.15) o d.largo * 2"
+            class="pc__modal-input pc__modal-input--mono"
+          />
+          @if (formConsumption.expression.trim()) {
+            @if (consumptionExpressionValidation().valid) {
+              <span class="pc__expr-feedback pc__expr-feedback--ok">✓ Sintaxis aritmética válida</span>
+            } @else {
+              <span class="pc__expr-feedback pc__expr-feedback--err">{{ consumptionExpressionValidation().error }}</span>
+            }
+          }
+        </div>
+
+        <div class="pc__token-helper">
+          <span class="pc__token-helper-label">Insertar referencia rápida:</span>
+          <div class="pc__token-helper-chips">
+            @for (v of variables(); track v.id) {
+              <button type="button" (click)="appendTokenToConsumption('v.' + v.key)" class="pc__helper-chip pc__helper-chip--var">
+                v.{{ v.key }}
+              </button>
+            }
+            @for (dec of decisions(); track dec.id) {
+              <button type="button" (click)="appendTokenToConsumption('d.' + dec.key)" class="pc__helper-chip pc__helper-chip--dec">
+                d.{{ dec.key }}
+              </button>
+            }
+            @for (fn of helperFunctions; track fn) {
+              <button type="button" (click)="appendTokenToConsumption(fn)" class="pc__helper-chip pc__helper-chip--fn">
+                {{ fn }})
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="pc__modal-field">
+          <label for="pc-cons-desc" class="pc__modal-label">Descripción / Nota (opcional)</label>
+          <input
+            id="pc-cons-desc"
+            type="text"
+            [(ngModel)]="formConsumption.description"
+            placeholder="Ej: Tablero principal con 15% de merma de corte"
+            class="pc__modal-input"
+          />
+        </div>
+      </div>
+
+      <div class="pc__modal-footer">
+        <button type="button" (click)="showConsumptionModal.set(false)" class="pc__modal-btn-cancel">Cancelar</button>
+        <button
+          type="button"
+          (click)="saveConsumption()"
+          [disabled]="consumptionSaving() || !formConsumption.resource_id || !consumptionExpressionValidation().valid"
+          class="pc__modal-btn-submit"
+        >
+          {{ consumptionSaving() ? 'Guardando...' : (isEditingConsumption() ? 'Guardar cambios' : 'Asociar recurso') }}
         </button>
       </div>
     </div>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ForgeWorks">
+  <style>
+    .fw-mark { fill: #1F4032; }
+    .fw-accent { fill: #C85A27; }
+    @media (prefers-color-scheme: dark) {
+      .fw-mark { fill: #FAF9F5; }
+      .fw-accent { fill: #E0713E; }
+    }
+  </style>
+  <g class="fw-mark" transform="translate(2 19) scale(1.21)">
+    <path d="M0,0 H26.32 V6.18 H25.23 L26.34,15.8 H26.63 L29.34,0 H37.6 L40.12,15.8 H40.4 L41.52,6.18 H40.43 V0 H49.6 V6.18 H48.45 L44.18,29.34 H35.63 L33.02,13.04 H32.73 L29.97,29.34 H21.42 L17.15,6.18 H9.45 V12.44 H13.77 V16.74 H9.45 V23.15 H13.2 V29.33 H0 V23.15 H1.43 V6.18 H0 Z"/>
+  </g>
+</svg>

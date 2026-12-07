@@ -1,0 +1,2 @@
+class ProductResourceConsumptionQuery < ProductResourceConsumption::BaseQuery
+end

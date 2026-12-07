@@ -124,4 +124,28 @@ describe('ProductService', () => {
     putReq.flush([]);
     await reorderPromise;
   });
+
+  it('should manage derived variables and resource consumptions CRUD', async () => {
+    const varPromise = firstValueFrom(service.createVariable(10, {
+      key: 'area',
+      expression: 'd.largo * d.ancho',
+      description: 'Área de superficie'
+    }));
+    const varReq = httpTesting.expectOne(`${environment.apiUrl}/product_versions/10/variables`);
+    expect(varReq.request.method).toBe('POST');
+    expect(varReq.request.body.product_variable.key).toBe('area');
+    varReq.flush({ id: 2, product_version_id: 10, key: 'area', expression: 'd.largo * d.ancho', eval_order: 0, dependencies: [], decision_refs: ['largo', 'ancho'] });
+    expect((await varPromise).eval_order).toBe(0);
+
+    const consPromise = firstValueFrom(service.createResourceConsumption(10, {
+      resource_id: 9,
+      expression: 'v.area * 1.15',
+      description: 'Tablero principal'
+    }));
+    const consReq = httpTesting.expectOne(`${environment.apiUrl}/product_versions/10/resource_consumptions`);
+    expect(consReq.request.method).toBe('POST');
+    expect(consReq.request.body.product_resource_consumption.resource_id).toBe(9);
+    consReq.flush({ id: 3, product_version_id: 10, resource_id: 9, expression: 'v.area * 1.15', dependencies: ['area'], decision_refs: [] });
+    expect((await consPromise).id).toBe(3);
+  });
 });
