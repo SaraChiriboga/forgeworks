@@ -579,6 +579,18 @@
             <span>{{ consumptions().length }} recursos vinculados a esta versión</span>
           </div>
         </aside>
+      } @else if (activeTab() === 'reglas') {
+        <section class="pc__panel pc__panel--full" style="padding: 1.25rem; overflow-y: auto;">
+          @if (selectedVersionId(); as verId) {
+            <app-rules-panel
+              [versionId]="verId"
+              [isDraft]="canEdit()"
+              [decisions]="decisions()"
+              [variables]="variables()"
+              [resources]="workshopResources()"
+            ></app-rules-panel>
+          }
+        </section>
       } @else {
         <!-- CONTENEDOR LISTO PARA PRÓXIMAS HISTORIAS (SPRINT 3 Y 4) -->
         <section class="pc__panel pc__panel--full">

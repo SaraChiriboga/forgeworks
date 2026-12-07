@@ -8,6 +8,7 @@ class ProductVersion < BaseModel
     has_many product_decisions : ProductDecision
     has_many product_variables : ProductVariable
     has_many product_resource_consumptions : ProductResourceConsumption
+    has_many rules : Rule
   end
 
   def draft? : Bool
