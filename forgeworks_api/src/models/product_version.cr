@@ -7,6 +7,8 @@ class ProductVersion < BaseModel
     column sha_hash : String?                # nulo en draft, SHA-256 al publicar
   end
 
+  has_many product_decisions : ProductDecision
+
   def draft? : Bool
     status == "draft"
   end

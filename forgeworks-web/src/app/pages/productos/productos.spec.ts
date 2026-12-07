@@ -75,6 +75,8 @@ describe('Productos', () => {
 
   it('debe seleccionar un producto y abrir la ficha lateral', () => {
     component.selectProduct(mockProducts[1], true);
+    const decReq = httpTesting.expectOne(`${environment.apiUrl}/product_versions/11/decisions`);
+    decReq.flush([]);
     expect(component.selectedProduct()?.id).toBe(2);
     expect(component.showInspectorDrawer()).toBe(true);
   });

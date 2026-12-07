@@ -96,4 +96,32 @@ describe('ProductService', () => {
     const deleted = await deletePromise;
     expect(deleted.message).toContain('desactivado');
   });
+
+  it('should manage product decisions CRUD and reorder', async () => {
+    const listPromise = firstValueFrom(service.getDecisions(10));
+    const getReq = httpTesting.expectOne(`${environment.apiUrl}/product_versions/10/decisions`);
+    expect(getReq.request.method).toBe('GET');
+    getReq.flush([]);
+    expect(await listPromise).toEqual([]);
+
+    const createPromise = firstValueFrom(service.createDecision(10, {
+      key: 'acabado',
+      label: 'Tipo de acabado',
+      decision_type: 'opciones',
+      required: true,
+      options_json: [{ clave: 'manual', etiqueta: 'Manual', etiquetas: ['artesanal'] }]
+    }));
+    const postReq = httpTesting.expectOne(`${environment.apiUrl}/product_versions/10/decisions`);
+    expect(postReq.request.method).toBe('POST');
+    expect(postReq.request.body.product_decision.key).toBe('acabado');
+    postReq.flush({ id: 5, product_version_id: 10, key: 'acabado', label: 'Tipo de acabado', decision_type: 'opciones', required: true, sort_order: 0 });
+    expect((await createPromise).id).toBe(5);
+
+    const reorderPromise = firstValueFrom(service.reorderDecisions(10, [6, 5]));
+    const putReq = httpTesting.expectOne(`${environment.apiUrl}/product_versions/10/decisions/reorder`);
+    expect(putReq.request.method).toBe('PUT');
+    expect(putReq.request.body).toEqual({ ordered_ids: [6, 5] });
+    putReq.flush([]);
+    await reorderPromise;
+  });
 });

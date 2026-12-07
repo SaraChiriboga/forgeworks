@@ -1,0 +1,605 @@
+<div class="pc">
+  <div class="pc__main">
+    <!-- CABECERA DEL CONFIGURADOR -->
+    <div class="pc__toolbar">
+      <div class="pc__toolbar-top">
+        <div class="pc__toolbar-left">
+          <a
+            routerLink="/productos"
+            class="pc__back-btn"
+            title="Volver al catálogo de productos"
+            aria-label="Volver al catálogo de productos"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </a>
+
+          @if (product(); as prod) {
+            <div class="pc__toolbar-text">
+              <h1 class="pc__toolbar-title">{{ prod.name }}</h1>
+              <p class="pc__toolbar-subtitle">
+                {{ prod.description || 'Configura decisiones, variables derivadas, consumos de recursos, reglas y flujo del producto' }}
+              </p>
+            </div>
+          } @else if (isLoadingProduct()) {
+            <div class="pc__toolbar-text">
+              <h1 class="pc__toolbar-title">Cargando configurador...</h1>
+            </div>
+          }
+        </div>
+
+        @if (product(); as prod) {
+          <div class="pc__toolbar-right">
+            <div class="pc__detail-block">
+              <span class="pc__detail-label">Código</span>
+              <span class="pc__detail-value">{{ prod.code }}</span>
+            </div>
+
+            <span class="pc__right-divider" aria-hidden="true"></span>
+
+            <div class="pc__detail-block">
+              <span class="pc__detail-label">Categoría</span>
+              <span class="pc__detail-value">{{ prod.category }}</span>
+            </div>
+
+            <span class="pc__right-divider" aria-hidden="true"></span>
+
+            <div class="pc__detail-block">
+              <span class="pc__detail-label">Precio base</span>
+              <span class="pc__price-value">{{ formatCurrency(prod.base_price_cents) }}</span>
+            </div>
+
+            @if (versionSelectorOptions().length > 0) {
+              <span class="pc__right-divider" aria-hidden="true"></span>
+              <div class="pc__version-select">
+                <app-dropdown
+                  [options]="versionSelectorOptions()"
+                  [value]="activeVersion() ? activeVersion()!.id.toString() : ''"
+                  (selectionChange)="onSelectVersion($event)"
+                  placeholder="Versión..."
+                ></app-dropdown>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- PESTAÑAS HORIZONTALES EN CARD BLANCA SEPARADA -->
+      <nav class="pc__studio-tabs" aria-label="Módulos del configurador">
+        <button type="button" (click)="setTab('decisiones')" class="pc__studio-tab" [class.pc__studio-tab--active]="activeTab() === 'decisiones'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span>Decisiones</span>
+          <span class="pc__tab-count">{{ decisions().length }}</span>
+        </button>
+
+        <button type="button" (click)="setTab('variables')" class="pc__studio-tab" [class.pc__studio-tab--active]="activeTab() === 'variables'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M4 7h16M4 12h10M4 17h14" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span>Variables y Consumos</span>
+        </button>
+
+        <button type="button" (click)="setTab('costos')" class="pc__studio-tab" [class.pc__studio-tab--active]="activeTab() === 'costos'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          <span>Costos y Etapas</span>
+        </button>
+
+        <button type="button" (click)="setTab('reglas')" class="pc__studio-tab" [class.pc__studio-tab--active]="activeTab() === 'reglas'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+          </svg>
+          <span>Reglas</span>
+        </button>
+
+        <button type="button" (click)="setTab('grafo')" class="pc__studio-tab" [class.pc__studio-tab--active]="activeTab() === 'grafo'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="5" cy="12" r="3"></circle>
+            <circle cx="19" cy="6" r="3"></circle>
+            <circle cx="19" cy="18" r="3"></circle>
+            <line x1="7.8" y1="10.8" x2="16.2" y2="7.2"></line>
+            <line x1="7.8" y1="13.2" x2="16.2" y2="16.8"></line>
+          </svg>
+          <span>Grafo</span>
+        </button>
+
+        <button type="button" (click)="setTab('publicar')" class="pc__studio-tab" [class.pc__studio-tab--active]="activeTab() === 'publicar'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <span>Probador y Publicar</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- CONTENIDO DE LA PESTAÑA ACTIVA -->
+    <main class="pc__workspace">
+      @if (activeTab() === 'decisiones') {
+        <!-- PESTAÑA 1: DECISIONES DEL PRODUCTO (W10 — 2 Columnas: Lista + Vista Previa Cliente) -->
+        <section class="pc__panel pc__panel--main">
+          <div class="pc__panel-header">
+            <div class="pc__panel-header-left">
+              <div class="pc__search-wrap">
+                <svg class="pc__search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.3-4.3"></path>
+                </svg>
+                <input
+                  type="search"
+                  [ngModel]="decisionSearch()"
+                  (ngModelChange)="decisionSearch.set($event)"
+                  placeholder="Buscar por pregunta o d.clave..."
+                  class="pc__search-input"
+                />
+              </div>
+
+              <div class="pc__type-filter">
+                <app-dropdown
+                  [options]="decisionTypeFilterOptions"
+                  [value]="decisionTypeFilter()"
+                  (selectionChange)="decisionTypeFilter.set($event)"
+                  placeholder="Tipos"
+                ></app-dropdown>
+              </div>
+            </div>
+
+            @if (canEdit()) {
+              <button type="button" (click)="openNewDecisionModal()" class="pc__btn-add">
+                <span>+</span>
+                <span>Nueva decisión</span>
+              </button>
+            } @else {
+              <span class="pc__readonly-badge">Versión publicada (solo lectura)</span>
+            }
+          </div>
+
+          <div class="pc__panel-scroll">
+            @for (dec of filteredDecisions(); track dec.id) {
+              <article class="pc__decision-card">
+                <div class="pc__decision-card-top">
+                  <div class="pc__decision-meta">
+                    <span class="pc__decision-key">d.{{ dec.key }}</span>
+                    <span class="pc__decision-type-pill">{{ decisionTypeLabel(dec.decision_type) }}</span>
+                    @if (dec.required) {
+                      <span class="pc__decision-req-pill">Obligatoria</span>
+                    }
+                  </div>
+
+                  @if (canEdit()) {
+                    <div class="pc__decision-actions">
+                      <button
+                        type="button"
+                        (click)="moveDecision(dec, -1)"
+                        [disabled]="decisions()[0]?.id === dec.id"
+                        title="Subir orden"
+                        aria-label="Subir orden"
+                        class="pc__icon-btn"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="18 15 12 9 6 15"></polyline>
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="moveDecision(dec, 1)"
+                        [disabled]="decisions()[decisions().length - 1]?.id === dec.id"
+                        title="Bajar orden"
+                        aria-label="Bajar orden"
+                        class="pc__icon-btn"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="openEditDecisionModal(dec)"
+                        title="Editar decisión"
+                        aria-label="Editar decisión"
+                        class="pc__icon-btn"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="deleteDecision(dec)"
+                        title="Eliminar decisión"
+                        aria-label="Eliminar decisión"
+                        class="pc__icon-btn pc__icon-btn--delete"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                <h3 class="pc__decision-title">{{ dec.label }}</h3>
+
+                @if (dec.decision_type === 'numero' && dec.unit) {
+                  <div class="pc__decision-detail">
+                    Unidad: <strong>{{ dec.unit }}</strong>
+                    @if (dec.validation_rules?.min !== null && dec.validation_rules?.min !== undefined) {
+                      · Mín: {{ dec.validation_rules?.min }}
+                    }
+                    @if (dec.validation_rules?.max !== null && dec.validation_rules?.max !== undefined) {
+                      · Máx: {{ dec.validation_rules?.max }}
+                    }
+                    @if (dec.validation_rules?.step) {
+                      · Paso: {{ dec.validation_rules?.step }}
+                    }
+                  </div>
+                }
+
+                @if (dec.decision_type === 'opciones' && dec.options_json && dec.options_json.length > 0) {
+                  <div class="pc__decision-options-grid">
+                    @for (opt of dec.options_json; track opt.clave) {
+                      <div class="pc__decision-opt-pill">
+                        <span class="pc__decision-opt-label">{{ opt.etiqueta }}</span>
+                        <span class="pc__decision-opt-key">{{ opt.clave }}</span>
+                        @for (tag of opt.etiquetas; track tag) {
+                          <span class="pc__decision-opt-tag">#{{ tag }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (dec.decision_type === 'texto' && dec.validation_rules?.max_length) {
+                  <div class="pc__decision-detail">Máximo {{ dec.validation_rules?.max_length }} caracteres</div>
+                }
+
+                @if (dec.decision_type === 'fecha' && dec.validation_rules?.min_lead_days !== null && dec.validation_rules?.min_lead_days !== undefined) {
+                  <div class="pc__decision-detail">Anticipación mínima: {{ dec.validation_rules?.min_lead_days }} días</div>
+                }
+              </article>
+            } @empty {
+              <div class="pc__empty">
+                <div class="pc__empty-icon">
+                  <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                </div>
+                <h3 class="pc__empty-title">
+                  {{ decisionsLoading() ? 'Cargando decisiones...' : 'Aún no hay decisiones configuradas' }}
+                </h3>
+                <p class="pc__empty-desc">
+                  Define qué parámetros decidirá tu cliente (opciones con etiquetas, medidas numéricas, texto o fecha) para alimentar las fórmulas y reglas.
+                </p>
+                @if (canEdit()) {
+                  <button type="button" (click)="openNewDecisionModal()" class="pc__empty-btn">
+                    + Crear primera decisión
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="pc__panel-footer">
+            <span>{{ filteredDecisions().length }} decisiones mostradas de {{ decisions().length }} en versión v{{ activeVersion()?.version_number || 1 }}</span>
+          </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: VISTA PREVIA REACTIVA DEL CLIENTE (Wireframe W10) -->
+        <aside class="pc__preview-pane">
+          <div class="pc__preview-header">
+            <span class="pc__preview-kicker">Vista previa del cliente</span>
+          </div>
+
+          <div class="pc__preview-body">
+            @for (dec of decisions(); track dec.id) {
+              <div class="pc__preview-field">
+                <label class="pc__preview-label">
+                  <span>{{ dec.label }}</span>
+                  @if (dec.required) {
+                    <span class="pc__preview-req">*</span>
+                  }
+                </label>
+
+                @if (dec.decision_type === 'opciones') {
+                  <div class="pc__preview-options">
+                    @for (opt of dec.options_json || []; track opt.clave) {
+                      <button
+                        type="button"
+                        class="pc__preview-opt-card"
+                        [class.pc__preview-opt-card--active]="previewAnswers()[dec.key] === opt.clave"
+                        (click)="setPreviewAnswer(dec.key, opt.clave)"
+                      >
+                        <span class="pc__preview-opt-title">{{ opt.etiqueta }}</span>
+                        @if (opt.etiquetas.length > 0) {
+                          <div class="pc__preview-opt-tags">
+                            @for (t of opt.etiquetas; track t) {
+                              <span>#{{ t }}</span>
+                            }
+                          </div>
+                        }
+                      </button>
+                    }
+                  </div>
+                } @else if (dec.decision_type === 'numero') {
+                  <div class="pc__preview-num-wrap">
+                    <input
+                      type="number"
+                      class="pc__preview-input"
+                      [attr.min]="dec.validation_rules?.min ?? null"
+                      [attr.max]="dec.validation_rules?.max ?? null"
+                      [attr.step]="dec.validation_rules?.step ?? 'any'"
+                      placeholder="0"
+                    />
+                    <span class="pc__preview-unit">{{ dec.unit }}</span>
+                  </div>
+                } @else if (dec.decision_type === 'texto') {
+                  <input
+                    type="text"
+                    class="pc__preview-input"
+                    [attr.maxlength]="dec.validation_rules?.max_length ?? null"
+                    placeholder="Respuesta del cliente..."
+                  />
+                } @else if (dec.decision_type === 'fecha') {
+                  <input type="date" class="pc__preview-input" />
+                }
+              </div>
+            } @empty {
+              <div class="pc__preview-empty">
+                Aquí verás en tiempo real cómo se mostrarán las preguntas a tu cliente conforme las agregues.
+              </div>
+            }
+          </div>
+        </aside>
+      } @else {
+        <!-- CONTENEDOR LISTO PARA PRÓXIMAS HISTORIAS (FW-203, FW-204, SPRINT 3 Y 4) -->
+        <section class="pc__panel pc__panel--full">
+          <div class="pc__empty">
+            <div class="pc__empty-icon">
+              <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <h3 class="pc__empty-title">Módulo listo para conectar</h3>
+            <p class="pc__empty-desc">
+              @if (activeTab() === 'variables') {
+                Aquí vivirá el editor de Variables Derivadas con orden topológico (FW-203) y la tabla de Consumos de Recursos por expresión (FW-204).
+              } @else if (activeTab() === 'costos') {
+                Aquí vivirá el Modelo de Costos en centavos Int64 y las Etapas de Producción (FW-401 / W12).
+              } @else if (activeTab() === 'reglas') {
+                Aquí vivirá el Constructor Visual de Reglas Anidadas Niveles 1 al 5 con traducción a lenguaje natural (FW-304 / W13).
+              } @else if (activeTab() === 'grafo') {
+                Aquí vivirá el Lienzo Interactivo del Grafo de Flujo con nodos, aristas y asistencias en vivo (FW-402 / W14).
+              } @else {
+                Aquí vivirá el Probador con recursos en caliente y la Publicación Inmutable con SHA-256 (FW-403 / FW-404).
+              }
+            </p>
+            <button type="button" (click)="setTab('decisiones')" class="pc__empty-btn">
+              Volver a Decisiones
+            </button>
+          </div>
+        </section>
+      }
+    </main>
+  </div>
+</div>
+
+<!-- MODAL CREAR / EDITAR DECISIÓN -->
+@if (showDecisionModal()) {
+  <div class="pc__modal-backdrop" (click)="showDecisionModal.set(false)">
+    <div class="pc__modal" role="dialog" aria-modal="true" aria-labelledby="pc-dec-title" (click)="$event.stopPropagation()">
+      <div class="pc__modal-header">
+        <h3 id="pc-dec-title" class="pc__modal-title">
+          {{ isEditingDecision() ? 'Editar decisión' : 'Nueva decisión del producto' }}
+        </h3>
+        <button type="button" (click)="showDecisionModal.set(false)" class="pc__modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="pc__modal-body">
+        <div class="pc__modal-field">
+          <label for="pc-dec-label" class="pc__modal-label">Pregunta / Etiqueta visible *</label>
+          <input
+            id="pc-dec-label"
+            type="text"
+            [ngModel]="formDecision.label"
+            (ngModelChange)="onDecisionLabelChange($event)"
+            placeholder="Ej: Largo de la mesa, Tipo de acabado, Ocasión..."
+            class="pc__modal-input"
+          />
+        </div>
+
+        <div class="pc__modal-grid">
+          <div class="pc__modal-field">
+            <label for="pc-dec-key" class="pc__modal-label">Clave interna (d.) *</label>
+            <div class="pc__key-input-wrap">
+              <span class="pc__key-prefix">d.</span>
+              <input
+                id="pc-dec-key"
+                type="text"
+                [ngModel]="formDecision.key"
+                (ngModelChange)="onDecisionKeyInput($event)"
+                placeholder="largo_m"
+                class="pc__modal-input pc__modal-input--key"
+              />
+            </div>
+          </div>
+
+          <div class="pc__modal-field">
+            <label class="pc__modal-label">Tipo de decisión *</label>
+            <app-dropdown
+              [options]="decisionTypeOptions"
+              [value]="formDecision.decision_type"
+              (selectionChange)="onDecisionTypeChange($event)"
+              placeholder="Seleccionar tipo..."
+            ></app-dropdown>
+          </div>
+        </div>
+
+        <label class="pc__checkbox-row">
+          <input type="checkbox" [(ngModel)]="formDecision.required" />
+          <span>Decisión obligatoria (el cliente debe responderla para continuar)</span>
+        </label>
+
+        @if (formDecision.decision_type === 'opciones') {
+          <div class="pc__dynamic-box">
+            <div class="pc__dynamic-header">
+              <span>Alternativas y etiquetas semánticas</span>
+              <button type="button" (click)="addOptionRow()" class="pc__btn-soft">+ Alternativa</button>
+            </div>
+
+            <div class="pc__options-list">
+              @for (opt of formDecision.options; track $index; let idx = $index) {
+                <div class="pc__option-card">
+                  <div class="pc__option-row">
+                    <input
+                      type="text"
+                      [ngModel]="opt.etiqueta"
+                      (ngModelChange)="onOptionLabelChange(idx, $event)"
+                      placeholder="Nombre visible (ej. Acabado Manual)"
+                      class="pc__modal-input"
+                    />
+                    <input
+                      type="text"
+                      [(ngModel)]="opt.clave"
+                      placeholder="clave (ej. manual)"
+                      class="pc__modal-input pc__modal-input--mono"
+                    />
+                    <button
+                      type="button"
+                      (click)="removeOptionRow(idx)"
+                      [disabled]="formDecision.options.length <= 1"
+                      class="pc__icon-btn pc__icon-btn--delete"
+                      title="Quitar alternativa"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="pc__option-tags">
+                    @for (tag of opt.etiquetas; track tag) {
+                      <span class="pc__tag-chip">
+                        <span>#{{ tag }}</span>
+                        <button type="button" (click)="removeOptionTag(idx, tag)" class="pc__tag-remove">✕</button>
+                      </span>
+                    }
+                    <div class="pc__tag-adder">
+                      <input
+                        type="text"
+                        [(ngModel)]="opt.newTag"
+                        (keydown.enter)="$event.preventDefault(); addOptionTag(idx)"
+                        placeholder="+ etiqueta (ej. sobrio, exterior)..."
+                        class="pc__tag-input"
+                      />
+                      <button type="button" (click)="addOptionTag(idx)" [disabled]="!opt.newTag.trim()" class="pc__tag-btn">
+                        Añadir
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        } @else if (formDecision.decision_type === 'numero') {
+          <div class="pc__dynamic-box">
+            <div class="pc__modal-field">
+              <label class="pc__modal-label">Unidad de medida *</label>
+              <app-dropdown
+                [options]="decisionUnitOptions"
+                [value]="formDecision.unit"
+                [searchable]="true"
+                searchPlaceholder="Buscar unidad (cm, m, horas...)"
+                (selectionChange)="formDecision.unit = $event"
+                placeholder="Seleccionar unidad..."
+              ></app-dropdown>
+            </div>
+            <div class="pc__modal-grid-3">
+              <div class="pc__modal-field">
+                <label class="pc__modal-label">Mínimo</label>
+                <input type="number" [(ngModel)]="formDecision.min" placeholder="Ej: 1" class="pc__modal-input" />
+              </div>
+              <div class="pc__modal-field">
+                <label class="pc__modal-label">Máximo</label>
+                <input type="number" [(ngModel)]="formDecision.max" placeholder="Ej: 4" class="pc__modal-input" />
+              </div>
+              <div class="pc__modal-field">
+                <label class="pc__modal-label">Paso (step)</label>
+                <input type="number" step="0.05" [(ngModel)]="formDecision.step" placeholder="Ej: 0.1" class="pc__modal-input" />
+              </div>
+            </div>
+          </div>
+        } @else if (formDecision.decision_type === 'texto') {
+          <div class="pc__dynamic-box">
+            <div class="pc__modal-field">
+              <label class="pc__modal-label">Longitud máxima de caracteres (opcional)</label>
+              <input type="number" min="1" [(ngModel)]="formDecision.max_length" placeholder="Ej: 120" class="pc__modal-input" />
+            </div>
+          </div>
+        } @else if (formDecision.decision_type === 'fecha') {
+          <div class="pc__dynamic-box">
+            <div class="pc__modal-field">
+              <label class="pc__modal-label">Anticipación mínima en días (opcional)</label>
+              <input type="number" min="0" [(ngModel)]="formDecision.min_lead_days" placeholder="Ej: 3" class="pc__modal-input" />
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="pc__modal-footer">
+        <button type="button" (click)="showDecisionModal.set(false)" class="pc__modal-btn-cancel">Cancelar</button>
+        <button
+          type="button"
+          (click)="saveDecision()"
+          [disabled]="decisionSaving() || !formDecision.label.trim() || !formDecision.key.trim()"
+          class="pc__modal-btn-submit"
+        >
+          {{ decisionSaving() ? 'Guardando...' : (isEditingDecision() ? 'Guardar cambios' : 'Crear decisión') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- CONFIRMACIÓN PROPIA -->
+@if (confirmModal().isOpen) {
+  <div class="pc__modal-backdrop" (click)="closeConfirm()">
+    <div class="pc__confirm-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <h3 class="pc__confirm-title">{{ confirmModal().title }}</h3>
+      <p class="pc__confirm-desc">{{ confirmModal().message }}</p>
+      <div class="pc__confirm-actions">
+        <button type="button" (click)="closeConfirm()" class="pc__confirm-btn-cancel">{{ confirmModal().cancelText }}</button>
+        <button type="button" (click)="executeConfirm()" class="pc__confirm-btn-confirm pc__confirm-btn-confirm--destructive">
+          {{ confirmModal().confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- TOASTS PROPIOS -->
+<div class="pc__toast-container" aria-live="polite">
+  @for (toast of toasts(); track toast.id) {
+    <div class="pc__toast pc__toast--{{ toast.type }}">
+      <div class="pc__toast-content">
+        <strong class="pc__toast-title">{{ toast.title }}</strong>
+        @if (toast.message) {
+          <p class="pc__toast-message">{{ toast.message }}</p>
+        }
+      </div>
+      <button type="button" (click)="removeToast(toast.id)" class="pc__toast-close" aria-label="Cerrar notificación">✕</button>
+    </div>
+  }
+</div>

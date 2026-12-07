@@ -40,6 +40,8 @@ export class MainLayout implements OnInit {
   });
 
   breadcrumbDetail = computed(() => {
+    const url = this.currentUrl();
+    if (url.includes('/configurar')) return 'Configurador de producto';
     switch (this.currentSection()) {
       case 'productos':
         return 'Catálogo de productos';

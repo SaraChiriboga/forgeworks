@@ -25,6 +25,11 @@ export const routes: Routes = [
         title: 'Productos del taller - ForgeWorks'
       },
       {
+        path: 'productos/:id/configurar',
+        loadComponent: () => import('./pages/producto-configurador/producto-configurador').then(m => m.ProductoConfigurador),
+        title: 'Configurador de producto - ForgeWorks'
+      },
+      {
         path: 'instancias',
         loadComponent: () => import('./pages/instancias/instancias').then(m => m.Instancias),
         title: 'Instancias y Encargos - ForgeWorks'

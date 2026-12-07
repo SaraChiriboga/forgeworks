@@ -152,6 +152,24 @@
                         </svg>
                       </button>
                       @if (item.is_active) {
+                        <a
+                          [routerLink]="['/productos', item.id, 'configurar']"
+                          class="pr__btn-row-action pr__btn-row-action--inspect"
+                          title="Abrir configurador completo"
+                          aria-label="Abrir configurador completo"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="4" y1="21" x2="4" y2="14"></line>
+                            <line x1="4" y1="10" x2="4" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12" y2="3"></line>
+                            <line x1="20" y1="21" x2="20" y2="16"></line>
+                            <line x1="20" y1="12" x2="20" y2="3"></line>
+                            <line x1="1" y1="14" x2="7" y2="14"></line>
+                            <line x1="9" y1="8" x2="15" y2="8"></line>
+                            <line x1="17" y1="16" x2="23" y2="16"></line>
+                          </svg>
+                        </a>
                         <button
                           type="button"
                           (click)="openEditProductModal(item)"
@@ -283,6 +301,20 @@
 
               <div class="pr__drawer-actions">
                 @if (prod.is_active) {
+                  <a
+                    [routerLink]="['/productos', prod.id, 'configurar']"
+                    class="pr__btn-drawer pr__btn-drawer--primary"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="4" y1="21" x2="4" y2="14"></line>
+                      <line x1="4" y1="10" x2="4" y2="3"></line>
+                      <line x1="12" y1="21" x2="12" y2="12"></line>
+                      <line x1="12" y1="8" x2="12" y2="3"></line>
+                      <line x1="20" y1="21" x2="20" y2="16"></line>
+                      <line x1="20" y1="12" x2="20" y2="3"></line>
+                    </svg>
+                    <span>Configurar</span>
+                  </a>
                   <button
                     type="button"
                     (click)="openEditProductModal(prod)"
@@ -332,40 +364,197 @@
               </div>
             </div>
 
-            <div class="pr__drawer-body">
-              <div class="pr__drawer-section-header">
-                <div class="pr__drawer-section-title">
-                  <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path>
-                  </svg>
-                  <span>Versiones ({{ prod.versions.length }})</span>
-                </div>
-              </div>
+            <!-- PESTAÑAS DEL DRAWER: Versiones / Decisiones -->
+            <div class="pr__drawer-tabs">
+              <button
+                type="button"
+                class="pr__drawer-tab"
+                [class.pr__drawer-tab--active]="drawerTab() === 'versiones'"
+                (click)="drawerTab.set('versiones')"
+              >
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <span>Versiones ({{ prod.versions.length }})</span>
+              </button>
+              <button
+                type="button"
+                class="pr__drawer-tab"
+                [class.pr__drawer-tab--active]="drawerTab() === 'decisiones'"
+                (click)="drawerTab.set('decisiones')"
+              >
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <span>Decisiones ({{ decisions().length }})</span>
+              </button>
+            </div>
 
-              <div class="pr__versions-list">
-                @for (v of prod.versions; track v.id) {
-                  <div class="pr__version-card" [class.pr__version-card--published]="v.status === 'published'">
-                    <div class="pr__version-card-top">
-                      <strong class="pr__version-number">v{{ v.version_number }}</strong>
-                      <span
-                        class="pr__version-pill"
-                        [class.pr__version-pill--published]="v.status === 'published'"
-                      >
-                        {{ v.status === 'published' ? 'Publicada' : 'Borrador' }}
-                      </span>
+            <div class="pr__drawer-body">
+              @if (drawerTab() === 'versiones') {
+                <div class="pr__versions-list">
+                  @for (v of prod.versions; track v.id) {
+                    <div
+                      class="pr__version-card"
+                      [class.pr__version-card--published]="v.status === 'published'"
+                      [class.pr__version-card--selected]="activeVersion()?.id === v.id"
+                      (click)="onSelectVersion(v.id.toString()); drawerTab.set('decisiones')"
+                    >
+                      <div class="pr__version-card-top">
+                        <strong class="pr__version-number">v{{ v.version_number }}</strong>
+                        <span
+                          class="pr__version-pill"
+                          [class.pr__version-pill--published]="v.status === 'published'"
+                        >
+                          {{ v.status === 'published' ? 'Publicada' : 'Borrador' }}
+                        </span>
+                      </div>
+                      <div class="pr__version-details">
+                        <span>SHA: {{ v.sha_hash ? (v.sha_hash | slice:0:10) : 'Pendiente de publicar' }}</span>
+                        <span>•</span>
+                        <span>{{ v.created_at | date:'dd/MM/yyyy' }}</span>
+                      </div>
                     </div>
-                    <div class="pr__version-details">
-                      <span>SHA: {{ v.sha_hash ? (v.sha_hash | slice:0:10) : 'Pendiente de publicar' }}</span>
-                      <span>•</span>
-                      <span>{{ v.created_at | date:'dd/MM/yyyy' }}</span>
+                  } @empty {
+                    <div class="pr__versions-empty">
+                      <p>No hay versiones registradas para este producto.</p>
                     </div>
+                  }
+                </div>
+              } @else {
+                <div class="pr__decisions-section">
+                  @if (versionSelectorOptions().length > 1) {
+                    <app-dropdown
+                      [options]="versionSelectorOptions()"
+                      [value]="activeVersion() ? activeVersion()!.id.toString() : ''"
+                      (selectionChange)="onSelectVersion($event)"
+                      placeholder="Versión..."
+                    ></app-dropdown>
+                  }
+
+                  @if (canEditDecisions()) {
+                    <button type="button" (click)="openNewDecisionModal()" class="pr__btn-drawer-add">
+                      + Nueva decisión
+                    </button>
+                  } @else {
+                    <div class="pr__decisions-readonly">
+                      Esta versión está publicada (inmutable). No se pueden modificar sus decisiones.
+                    </div>
+                  }
+
+                  <div class="pr__decisions-list">
+                    @for (dec of decisions(); track dec.id; let i = $index) {
+                      <div class="pr__decision-card">
+                        <div class="pr__decision-card-top">
+                          <div class="pr__decision-card-meta">
+                            <span class="pr__decision-key">d.{{ dec.key }}</span>
+                            <span class="pr__decision-type-pill">{{ decisionTypeLabel(dec.decision_type) }}</span>
+                            @if (dec.required) {
+                              <span class="pr__decision-req-pill">Obligatoria</span>
+                            }
+                          </div>
+
+                          @if (canEditDecisions()) {
+                            <div class="pr__decision-card-actions">
+                              <button
+                                type="button"
+                                (click)="moveDecision(i, -1)"
+                                [disabled]="i === 0"
+                                title="Subir orden"
+                                aria-label="Subir orden"
+                                class="pr__mini-icon-btn"
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                  <polyline points="18 15 12 9 6 15"></polyline>
+                                </svg>
+                              </button>
+                              <button
+                                type="button"
+                                (click)="moveDecision(i, 1)"
+                                [disabled]="i === decisions().length - 1"
+                                title="Bajar orden"
+                                aria-label="Bajar orden"
+                                class="pr__mini-icon-btn"
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                  <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                              </button>
+                              <button
+                                type="button"
+                                (click)="openEditDecisionModal(dec)"
+                                title="Editar decisión"
+                                aria-label="Editar decisión"
+                                class="pr__mini-icon-btn"
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                </svg>
+                              </button>
+                              <button
+                                type="button"
+                                (click)="deleteDecision(dec)"
+                                title="Eliminar decisión"
+                                aria-label="Eliminar decisión"
+                                class="pr__mini-icon-btn pr__mini-icon-btn--delete"
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                  <polyline points="3 6 5 6 21 6"></polyline>
+                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                              </button>
+                            </div>
+                          }
+                        </div>
+
+                        <div class="pr__decision-label">{{ dec.label }}</div>
+
+                        @if (dec.decision_type === 'numero' && dec.unit) {
+                          <div class="pr__decision-sub">
+                            Unidad: <strong>{{ dec.unit }}</strong>
+                            @if (dec.validation_rules?.min !== null && dec.validation_rules?.min !== undefined) {
+                              · Mín: {{ dec.validation_rules?.min }}
+                            }
+                            @if (dec.validation_rules?.max !== null && dec.validation_rules?.max !== undefined) {
+                              · Máx: {{ dec.validation_rules?.max }}
+                            }
+                          </div>
+                        }
+
+                        @if (dec.decision_type === 'opciones' && dec.options_json && dec.options_json.length > 0) {
+                          <div class="pr__decision-options-preview">
+                            @for (opt of dec.options_json; track opt.clave) {
+                              <div class="pr__decision-opt-line">
+                                <span class="pr__decision-opt-name">{{ opt.etiqueta }}</span>
+                                @for (tag of opt.etiquetas; track tag) {
+                                  <span class="pr__decision-opt-tag">#{{ tag }}</span>
+                                }
+                              </div>
+                            }
+                          </div>
+                        }
+
+                        @if (dec.decision_type === 'texto' && dec.validation_rules?.max_length) {
+                          <div class="pr__decision-sub">Máx. {{ dec.validation_rules?.max_length }} caracteres</div>
+                        }
+
+                        @if (dec.decision_type === 'fecha' && dec.validation_rules?.min_lead_days !== null && dec.validation_rules?.min_lead_days !== undefined) {
+                          <div class="pr__decision-sub">Anticipación mín.: {{ dec.validation_rules?.min_lead_days }} días</div>
+                        }
+                      </div>
+                    } @empty {
+                      <div class="pr__versions-empty">
+                        @if (decisionsLoading()) {
+                          <p>Cargando decisiones...</p>
+                        } @else {
+                          <p>No hay decisiones configuradas para esta versión.</p>
+                        }
+                      </div>
+                    }
                   </div>
-                } @empty {
-                  <div class="pr__versions-empty">
-                    <p>No hay versiones registradas para este producto.</p>
-                  </div>
-                }
-              </div>
+                </div>
+              }
             </div>
           }
         </aside>
@@ -610,6 +799,182 @@
           class="pr__modal-btn-submit"
         >
           {{ isSaving() ? 'Guardando...' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL 3: CREAR / EDITAR DECISIÓN DINÁMICA -->
+@if (showDecisionModal()) {
+  <div class="pr__modal-backdrop" (click)="showDecisionModal.set(false)">
+    <div class="pr__modal pr__modal--wide" role="dialog" aria-modal="true" aria-labelledby="decision-modal-title" (click)="$event.stopPropagation()">
+      <div class="pr__modal-header">
+        <h3 id="decision-modal-title" class="pr__modal-title">
+          {{ isEditingDecision() ? 'Editar decisión' : 'Nueva decisión del producto' }}
+        </h3>
+        <button type="button" (click)="showDecisionModal.set(false)" class="pr__modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="pr__modal-body">
+        <div class="pr__modal-field">
+          <label for="dec-label" class="pr__modal-label">Pregunta / Etiqueta visible para el cliente *</label>
+          <input
+            id="dec-label"
+            type="text"
+            [ngModel]="formDecision.label"
+            (ngModelChange)="onDecisionLabelChange($event)"
+            placeholder="Ej: Largo de la mesa, Tipo de acabado, Ocasión..."
+            class="pr__modal-input"
+          />
+        </div>
+
+        <div class="pr__modal-grid">
+          <div class="pr__modal-field">
+            <label for="dec-key" class="pr__modal-label">Clave interna (prefijo d.) *</label>
+            <div class="pr__key-input-wrap">
+              <span class="pr__key-prefix">d.</span>
+              <input
+                id="dec-key"
+                type="text"
+                [ngModel]="formDecision.key"
+                (ngModelChange)="onDecisionKeyInput($event)"
+                placeholder="largo_m"
+                class="pr__modal-input pr__modal-input--key"
+              />
+            </div>
+          </div>
+
+          <div class="pr__modal-field">
+            <label class="pr__modal-label">Tipo de decisión *</label>
+            <app-dropdown
+              [options]="decisionTypeOptions"
+              [value]="formDecision.decision_type"
+              (selectionChange)="onDecisionTypeChange($event)"
+              placeholder="Seleccionar tipo..."
+            ></app-dropdown>
+          </div>
+        </div>
+
+        <label class="pr__checkbox-row">
+          <input type="checkbox" [(ngModel)]="formDecision.required" />
+          <span>Decisión obligatoria (el cliente debe responderla para continuar)</span>
+        </label>
+
+        <!-- CAMPOS DINÁMICOS SEGÚN TIPO -->
+        @if (formDecision.decision_type === 'opciones') {
+          <div class="pr__decision-dynamic-box">
+            <div class="pr__decision-dynamic-header">
+              <span>Alternativas y etiquetas semánticas</span>
+              <button type="button" (click)="addOptionRow()" class="pr__cat-btn-add">+ Alternativa</button>
+            </div>
+
+            <div class="pr__options-editor-list">
+              @for (opt of formDecision.options; track $index; let idx = $index) {
+                <div class="pr__option-editor-card">
+                  <div class="pr__option-editor-row">
+                    <input
+                      type="text"
+                      [ngModel]="opt.etiqueta"
+                      (ngModelChange)="onOptionLabelChange(idx, $event)"
+                      placeholder="Nombre visible (ej. Acabado Manual)"
+                      class="pr__modal-input"
+                    />
+                    <input
+                      type="text"
+                      [(ngModel)]="opt.clave"
+                      placeholder="clave (ej. manual)"
+                      class="pr__modal-input pr__modal-input--mono-lower"
+                    />
+                    <button
+                      type="button"
+                      (click)="removeOptionRow(idx)"
+                      [disabled]="formDecision.options.length <= 1"
+                      class="pr__mini-icon-btn pr__mini-icon-btn--delete"
+                      title="Quitar alternativa"
+                    >✕</button>
+                  </div>
+
+                  <div class="pr__option-tags-bar">
+                    @for (tag of opt.etiquetas; track tag) {
+                      <span class="pr__cat-chip">
+                        <span>#{{ tag }}</span>
+                        <button type="button" (click)="removeOptionTag(idx, tag)" class="pr__cat-chip-remove">✕</button>
+                      </span>
+                    }
+                    <div class="pr__option-tag-adder">
+                      <input
+                        type="text"
+                        [(ngModel)]="opt.newTag"
+                        (keydown.enter)="$event.preventDefault(); addOptionTag(idx)"
+                        placeholder="+ etiqueta (ej. sobrio, exterior)..."
+                        class="pr__option-tag-input"
+                      />
+                      <button type="button" (click)="addOptionTag(idx)" [disabled]="!opt.newTag.trim()" class="pr__option-tag-btn">
+                        Añadir
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        } @else if (formDecision.decision_type === 'numero') {
+          <div class="pr__decision-dynamic-box">
+            <div class="pr__modal-field">
+              <label class="pr__modal-label">Unidad de medida *</label>
+              <app-dropdown
+                [options]="decisionUnitOptions"
+                [value]="formDecision.unit"
+                [searchable]="true"
+                searchPlaceholder="Buscar unidad (cm, m, horas...)"
+                (selectionChange)="formDecision.unit = $event"
+                placeholder="Seleccionar unidad..."
+              ></app-dropdown>
+            </div>
+            <div class="pr__modal-grid-3">
+              <div class="pr__modal-field">
+                <label class="pr__modal-label">Mínimo</label>
+                <input type="number" [(ngModel)]="formDecision.min" placeholder="Ej: 1" class="pr__modal-input" />
+              </div>
+              <div class="pr__modal-field">
+                <label class="pr__modal-label">Máximo</label>
+                <input type="number" [(ngModel)]="formDecision.max" placeholder="Ej: 4" class="pr__modal-input" />
+              </div>
+              <div class="pr__modal-field">
+                <label class="pr__modal-label">Paso (step)</label>
+                <input type="number" step="0.05" [(ngModel)]="formDecision.step" placeholder="Ej: 0.1" class="pr__modal-input" />
+              </div>
+            </div>
+          </div>
+        } @else if (formDecision.decision_type === 'texto') {
+          <div class="pr__decision-dynamic-box">
+            <div class="pr__modal-field">
+              <label class="pr__modal-label">Longitud máxima de caracteres (opcional)</label>
+              <input type="number" min="1" [(ngModel)]="formDecision.max_length" placeholder="Ej: 120" class="pr__modal-input" />
+            </div>
+          </div>
+        } @else if (formDecision.decision_type === 'fecha') {
+          <div class="pr__decision-dynamic-box">
+            <div class="pr__modal-field">
+              <label class="pr__modal-label">Anticipación mínima en días (opcional)</label>
+              <input type="number" min="0" [(ngModel)]="formDecision.min_lead_days" placeholder="Ej: 3" class="pr__modal-input" />
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="pr__modal-footer">
+        <button type="button" (click)="showDecisionModal.set(false)" class="pr__modal-btn-cancel">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="saveDecision()"
+          [disabled]="decisionSaving() || !formDecision.label.trim() || !formDecision.key.trim()"
+          class="pr__modal-btn-submit"
+        >
+          {{ decisionSaving() ? 'Guardando...' : (isEditingDecision() ? 'Guardar cambios' : 'Crear decisión') }}
         </button>
       </div>
     </div>
