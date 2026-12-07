@@ -1,414 +1,663 @@
-<div class="flex h-screen w-screen overflow-hidden select-none bg-tech-white">
-  <!-- 1. BARRA LATERAL IZQUIERDA COMPACTA (Verde Jungla #1F4032) -->
-  <aside class="w-56 h-full bg-jungle-green flex flex-col shrink-0 border-r border-jungle-deep justify-between relative z-20 shadow-md">
-    <div>
-      <!-- Centrado de logo vectorial de ForgeWorks -->
-      <div class="h-16 pt-3 pb-2 px-4 border-b border-white/10 flex items-center justify-center">
-        <svg class="h-7 w-auto fill-white" viewBox="0 0 185 38.24" xmlns="http://www.w3.org/2000/svg">
-          <path d="M17.13,9.77V0H0v6.18h1.43v16.97H0v6.18h13.2v-6.18h-3.75v-6.41h4.32v-4.3h-4.32v-6.26h2.6v3.58h5.08Z" fill="#ffffff"></path>
-          <path d="M31.83,10.69c-1.51-1.89-3.63-2.85-6.38-2.85s-4.84.94-6.36,2.82c-1.53,1.87-2.29,4.61-2.29,8.2s.76,6.33,2.29,8.2c1.52,1.88,3.64,2.82,6.36,2.82s4.83-.94,6.36-2.82c1.52-1.87,2.28-4.61,2.28-8.2s-.75-6.27-2.26-8.17ZM27.1,20.74c0,.83-.14,1.44-.42,1.82-.28.39-.7.59-1.24.59s-.97-.2-1.25-.59c-.27-.39-.41-.99-.41-1.82v-3.78c0-.83.14-1.44.41-1.82.28-.39.7-.59,1.25-.59s.97.2,1.24.59c.28.39.42.99.42,1.82v3.78Z" fill="#ffffff"></path>
-          <path d="M48.33,7.99c-.34-.09-.71-.15-1.09-.15-.97,0-1.81.28-2.5.85-.69.57-1.29,1.37-1.83,2.43v-2.75h-7.85v6.18h1.26v8.61h-1.26v6.18h10.43v-6.18h-2.58v-3.28c0-1.64.33-2.87.97-3.7.65-.83,1.58-1.25,2.78-1.25.89,0,1.74.21,2.52.64v-7.2c-.23-.15-.52-.28-.86-.38Z" fill="#ffffff"></path>
-          <path d="M80.13,20.22l6.8-2.18v-.54c0-1.59-.2-3.03-.61-4.32-.28-.93-.68-1.78-1.18-2.56-1.2-1.85-3.14-2.78-5.83-2.78s-4.83.94-6.36,2.82c-1.45,1.77-2.2,4.31-2.28,7.62,0,.19,0,.39,0,.58,0,1.58.15,3,.44,4.24.38,1.59.99,2.9,1.85,3.95,1.53,1.88,3.65,2.82,6.36,2.82,1.51,0,2.91-.2,4.2-.58,1.29-.39,2.27-.83,2.93-1.3v-6.03c-.78.35-1.69.64-2.74.87-1.06.22-2.16.34-3.32.34-.97,0-1.68-.22-2.1-.66-.33-.35-.53-.84-.6-1.5-.02-.17-.03-.36-.03-.56v-.22h2.48ZM77.65,15.61c0-.83.14-1.44.42-1.83.28-.39.69-.58,1.24-.58s.97.19,1.24.57c.2.27.33.65.38,1.16.02.21.03.43.03.69v.46h-3.32v-.46Z" fill="#ffffff"></path>
-          <path d="M110.4,0v6.18h1.09l-1.12,9.62h-.28l-2.52-15.8h-8.26l-2.71,15.8h-.29l-1.11-9.62h1.09V0h-25.11v9.99c.05-.07.11-.14.16-.21,1.87-2.3,4.63-3.52,7.98-3.52,2.11,0,3.92.49,5.35,1.43l2.15-1.19,1.11,5.53.93,4.61,2.53,12.7h8.55l2.76-16.3h.29l2.61,16.3h8.55l4.27-23.16h1.15V0h-9.17Z" fill="#ffffff"></path>
-          <path d="M133.35,10.69c-1.51-1.89-3.63-2.85-6.38-2.85s-4.83.94-6.36,2.82c-1.53,1.87-2.29,4.61-2.29,8.2s.76,6.33,2.29,8.2c1.52,1.88,3.65,2.82,6.36,2.82s4.83-.94,6.36-2.82c1.52-1.87,2.29-4.61,2.29-8.2s-.75-6.27-2.27-8.17ZM128.62,20.74c0,.83-.14,1.44-.42,1.82-.28.39-.69.59-1.24.59s-.97-.2-1.24-.59c-.28-.39-.42-.99-.42-1.82v-3.78c0-.83.14-1.44.42-1.82.27-.39.69-.59,1.24-.59s.97.2,1.24.59c.28.39.42.99.42,1.82v3.78Z" fill="#ffffff"></path>
-          <path d="M149.85,7.99c-.34-.09-.7-.15-1.09-.15-.97,0-1.8.28-2.49.85-.69.57-1.3,1.37-1.83,2.43v-2.75h-7.85v6.18h1.26v8.61h-1.26v6.18h10.43v-6.18h-2.58v-3.28c0-1.64.32-2.87.97-3.7.65-.83,1.57-1.25,2.78-1.25.9,0,1.74.21,2.52.64v-7.2c-.23-.15-.52-.28-.86-.38Z" fill="#ffffff"></path>
-          <path d="M168.9,23.16l-2.75-5.02,2.44-3.59h1.17v-6.18h-6.04l-3.55,6.94h-.69V0h-7.85v6.18h1.26v16.97h-1.26v6.18h7.85v-7.24h.69l2.95,7.24h7.02v-6.18h-1.24Z" fill="#ffffff"></path>
-          <path d="M183.91,18.36c-.73-1.15-1.94-1.95-3.63-2.37l-1.64-.42c-.7-.2-1.2-.41-1.46-.64-.27-.22-.4-.55-.4-.98,0-.8.47-1.21,1.43-1.21.49,0,.87.13,1.13.39.25.27.38.65.38,1.15v.38h4.35v-5.25c-1.65-1.06-3.66-1.59-6.04-1.59-2.14,0-3.84.61-5.1,1.81-1.26,1.21-1.89,2.9-1.89,5.09,0,3.77,1.5,6.01,4.49,6.71l1.43.35c.74.17,1.27.39,1.56.64.29.25.44.62.44,1.13,0,.93-.52,1.4-1.55,1.4-1.16,0-1.74-.6-1.74-1.81v-.38h-4.64v5.58c2.23,1.01,4.55,1.51,6.96,1.51,2.23,0,3.96-.61,5.17-1.81,1.21-1.21,1.82-2.95,1.82-5.24,0-1.81-.36-3.3-1.09-4.46Z" fill="#ffffff"></path>
-          <path d="M62.9,19.98l3.61-1.17.26-.09v-4.17h1.26v-6.18h-7.84v2.56c-.48-.8-1.1-1.51-1.85-2.15-.75-.63-1.62-.95-2.59-.95-1.95,0-3.41.95-4.4,2.87-.98,1.91-1.47,4.62-1.47,8.15s.49,6.23,1.47,8.14c.98,1.92,2.45,2.87,4.4,2.87.97,0,1.84-.32,2.59-.95.75-.62,1.37-1.34,1.85-2.15v1.62c0,1.21-.25,2.04-.74,2.47-.48.44-1.27.66-2.36.66-1.6,0-3.42-.24-5.44-.72v6.18c.69.33,1.65.62,2.91.87,1.25.25,2.56.38,3.94.38,2.77,0,4.84-.82,6.21-2.47s2.06-4.29,2.06-7.94v-4.61l-3.87-3.25ZM60.19,20.74c0,.83-.14,1.44-.42,1.82-.28.39-.7.59-1.24.59s-.97-.2-1.25-.59c-.28-.39-.41-.99-.41-1.82v-3.78c0-.83.13-1.44.41-1.82.28-.39.7-.59,1.25-.59s.97.2,1.24.59c.28.39.42.99.42,1.82v3.78Z" fill="#ffffff"></path>
-          <path d="M86.93,17.5v.54l-6.8,2.18-2.45.78-6.58,2.11-2.34.75-1.99-1.67-2.26-1.89,2.26-.73,3.9-1.28,6.98-2.28,3.29-1.07,5.38-1.75c.41,1.29.61,2.73.61,4.32Z" fill="#ffffff"></path>
-        </svg>
-      </div>
-
-      <!-- Menú de navegación principal -->
-      <nav class="mt-4 px-2.5 space-y-1">
-        <!-- Recursos -->
-        <a routerLink="/recursos" class="flex items-center px-3 py-2 rounded text-xs font-medium tracking-normal text-[#9DB2A7] hover:text-white hover:bg-white/5 transition-all group cursor-pointer">
-          <span class="w-1.5 h-4 rounded-full mr-2.5 -ml-0.5 opacity-0"></span>
-          <svg class="w-4 h-4 mr-2.5 text-[#7E968A] group-hover:text-white shrink-0 transition-colors" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-          <span class="flex-1">Recursos</span>
-        </a>
-
-        <!-- Productos (Item activo) -->
-        <a routerLink="/productos" class="flex items-center px-3 py-2 rounded text-xs font-semibold tracking-normal bg-white/10 active-nav-glow text-white group transition-all cursor-pointer">
-          <span class="w-1.5 h-4 rounded-full bg-emerald-400 mr-2.5 -ml-0.5"></span>
-          <svg class="w-4 h-4 mr-2.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <rect height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" width="7" x="3" y="3"></rect>
-            <rect height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" width="7" x="14" y="3"></rect>
-            <rect height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" width="7" x="3" y="14"></rect>
-            <rect height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" width="7" x="14" y="14"></rect>
-          </svg>
-          <span class="flex-1">Productos</span>
-        </a>
-
-        <!-- Instancias -->
-        <a routerLink="/instancias" class="flex items-center px-3 py-2 rounded text-xs font-medium tracking-normal text-[#9DB2A7] hover:text-white hover:bg-white/5 transition-all group cursor-pointer">
-          <span class="w-1.5 h-4 rounded-full mr-2.5 -ml-0.5 opacity-0"></span>
-          <svg class="w-4 h-4 mr-2.5 text-[#7E968A] group-hover:text-white shrink-0 transition-colors" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-          <span class="flex-1">Instancias</span>
-        </a>
-      </nav>
-    </div>
-
-    <!-- Indicador de estado y sesión inferior compacto -->
-    <div class="p-2.5 border-t border-white/10 mx-2.5 mb-2.5 bg-white/5 rounded-md flex items-center justify-between text-[11px] text-[#9DB2A7]">
-      <div class="flex items-center gap-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        <span class="font-mono text-zinc-300">Taller Activo</span>
-      </div>
-      <button (click)="logout()" title="Cerrar sesión" class="text-zinc-400 hover:text-white font-mono transition-colors flex items-center gap-1 cursor-pointer">
-        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-linecap="round" stroke-linejoin="round"></path>
-        </svg>
-        <span>Salir</span>
-      </button>
-    </div>
-  </aside>
-
-  <!-- ÁREA DE CONTENIDO PRINCIPAL -->
-  <div class="flex-1 flex flex-col h-full overflow-hidden bg-tech-white bg-grid-subtle" style="background-size: 20px 20px; background-image: radial-gradient(circle, rgba(31, 64, 50, 0.18) 1.2px, transparent 1.2px);">
-    <!-- 2. BARRA SUPERIOR / CABECERA COMPACTA (56px) -->
-    <header class="h-14 px-6 flex items-center justify-between border-b custom-border bg-white/70 backdrop-blur-md shrink-0 z-10">
-      <div class="flex items-center gap-2 text-xs font-medium text-concrete-gray">
-        <span class="hover:text-forge-black cursor-pointer transition-colors font-mono uppercase">Taller</span>
-        <span class="text-zinc-300 font-mono">/</span>
-        <span class="hover:text-forge-black cursor-pointer transition-colors font-mono uppercase">Productos</span>
-        <span class="text-zinc-300 font-mono">/</span>
-        <span class="text-forge-black font-semibold font-mono tracking-normal bg-zinc-100 px-2.5 py-1 rounded text-xs border border-zinc-200/70 uppercase">
-          Catálogo
-        </span>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <div class="text-right">
-          <div class="text-xs font-bold text-forge-black leading-tight">{{ workshopName() }}</div>
-          <div class="text-[11px] font-mono text-concrete-gray mt-0.5 flex items-center justify-end gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-            <span>{{ artisanName() }}</span>
-          </div>
-        </div>
-        <div class="w-8 h-8 rounded-md bg-jungle-green/10 border border-jungle-green/20 flex items-center justify-center text-jungle-green font-mono text-xs font-bold shadow-2xs">
-          {{ avatarInitials() }}
-        </div>
-      </div>
-    </header>
-
-    <!-- 3. CONTENEDOR DE CONTROL Y FILTROS MINIMALISTA -->
-    <div class="px-6 pt-4 pb-2.5 shrink-0 space-y-2">
-      <div class="flex items-center justify-between">
-        <div>
-          <h1 class="text-lg font-bold text-forge-black tracking-tight leading-tight">Productos del taller</h1>
-          <p class="text-xs text-zinc-500 font-normal">Modelado de procesos, árbol de decisiones y snapshots inmutables</p>
+<div class="pr">
+  <div class="pr__main">
+    <!-- 1. BARRA DE CONTROL Y FILTROS (mismo layout y tamaños que recursos) -->
+    <div class="pr__toolbar">
+      <div class="pr__toolbar-top">
+        <div class="pr__toolbar-text">
+          <h1 class="pr__toolbar-title">Productos del taller</h1>
+          <p class="pr__toolbar-subtitle">Catálogo de productos configurables, versiones en borrador y publicaciones</p>
         </div>
 
-        <div class="flex items-center gap-2.5">
-          <div class="relative flex items-center">
-            <svg class="w-3.5 h-3.5 absolute left-2.5 text-zinc-400 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div class="pr__toolbar-actions">
+          <div class="pr__toolbar-search">
+            <svg class="pr__toolbar-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <path d="m21 21-4.3-4.3"></path>
             </svg>
             <input
-              type="text"
+              type="search"
               [ngModel]="searchTerm()"
               (ngModelChange)="searchTerm.set($event)"
               placeholder="Buscar producto o código..."
-              class="w-64 h-8 pl-8 pr-2.5 text-xs bg-white border custom-border rounded text-forge-black placeholder:text-zinc-400 focus:outline-none focus:border-jungle-green font-sans"
+              aria-label="Buscar producto o código"
+              class="pr__toolbar-search-input"
             />
           </div>
-
-          <button
-            (click)="openNewProductModal()"
-            class="h-8 px-3 rounded bg-[#C85A27] hover:bg-[#a23f0a] text-white text-xs font-semibold tracking-wide flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-          >
-            <span class="text-sm leading-none font-bold">+</span>
+          <button type="button" (click)="openNewProductModal()" class="pr__toolbar-btn-add">
+            <span class="pr__btn-plus">+</span>
             <span>Nuevo producto</span>
           </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 pt-0.5">
-        <button
-          (click)="setTab('todos')"
-          class="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer"
-          [class.bg-jungle-green]="selectedTab() === 'todos'"
-          [class.text-white]="selectedTab() === 'todos'"
-          [class.shadow-2xs]="selectedTab() === 'todos'"
-          [class.border]="selectedTab() !== 'todos'"
-          [class.custom-border]="selectedTab() !== 'todos'"
-          [class.bg-white]="selectedTab() !== 'todos'"
-          [class.text-zinc-600]="selectedTab() !== 'todos'"
-        >
-          Todos ({{ products().length }})
-        </button>
-        <button
-          (click)="setTab('mobiliario')"
-          class="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer"
-          [class.bg-jungle-green]="selectedTab() === 'mobiliario'"
-          [class.text-white]="selectedTab() === 'mobiliario'"
-          [class.shadow-2xs]="selectedTab() === 'mobiliario'"
-          [class.border]="selectedTab() !== 'mobiliario'"
-          [class.custom-border]="selectedTab() !== 'mobiliario'"
-          [class.bg-white]="selectedTab() !== 'mobiliario'"
-          [class.text-zinc-600]="selectedTab() !== 'mobiliario'"
-        >
-          Mobiliario
-        </button>
-        <button
-          (click)="setTab('floristería')"
-          class="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer"
-          [class.bg-jungle-green]="selectedTab() === 'floristería'"
-          [class.text-white]="selectedTab() === 'floristería'"
-          [class.shadow-2xs]="selectedTab() === 'floristería'"
-          [class.border]="selectedTab() !== 'floristería'"
-          [class.custom-border]="selectedTab() !== 'floristería'"
-          [class.bg-white]="selectedTab() !== 'floristería'"
-          [class.text-zinc-600]="selectedTab() !== 'floristería'"
-        >
-          Floristería
-        </button>
-        <button
-          (click)="setTab('cerámica')"
-          class="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer"
-          [class.bg-jungle-green]="selectedTab() === 'cerámica'"
-          [class.text-white]="selectedTab() === 'cerámica'"
-          [class.shadow-2xs]="selectedTab() === 'cerámica'"
-          [class.border]="selectedTab() !== 'cerámica'"
-          [class.custom-border]="selectedTab() !== 'cerámica'"
-          [class.bg-white]="selectedTab() !== 'cerámica'"
-          [class.text-zinc-600]="selectedTab() !== 'cerámica'"
-        >
-          Cerámica
-        </button>
-      </div>
-    </div>
-
-<!-- CONTENIDO PRINCIPAL: TABLA (~62%) Y FICHA TÉCNICA (~38%) -->
-<main class="flex-1 px-10 pb-7 flex gap-6 min-h-0 overflow-hidden">
-  <section class="w-[62%] bg-white rounded-lg border custom-border shadow-sm flex flex-col overflow-hidden">
-    <div class="overflow-y-auto flex-1">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="border-b custom-border bg-[#F9FAF9] text-xs font-semibold text-concrete-gray uppercase tracking-wider sticky top-0 z-10">
-            <th class="py-3.5 px-6">Producto</th>
-            <th class="py-3.5 px-4">Categoría</th>
-            <th class="py-3.5 px-4 text-center">Versiones</th>
-            <th class="py-3.5 px-4 text-right">Precio base</th>
-            <th class="py-3.5 px-4 text-center">Grafo</th>
-            <th class="py-3.5 px-6 text-right">Estado</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y custom-border text-sm">
-          @for (prod of filteredProducts(); track prod.id) {
-            @let isSelected = selectedProduct().id === prod.id;
-            <tr
-              (click)="selectProduct(prod)"
-              [class]="isSelected ? 'bg-emerald-50/50 hover:bg-emerald-50/70 border-l-[3px] border-l-jungle-green transition-colors cursor-pointer' : 'hover:bg-zinc-50/80 transition-colors cursor-pointer group'"
-            >
-              <td class="py-3 px-6" [class.font-semibold]="isSelected" [class.text-jungle-green]="isSelected" [class.text-forge-black]="!isSelected">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-2 h-2 rounded-full" [class.bg-jungle-green]="isSelected" [class.bg-zinc-300]="!isSelected"></span>
-                  <span class="text-sm font-medium">{{ prod.name }}</span>
-                  <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-600 font-normal">{{ prod.code }}</span>
-                </div>
-              </td>
-              <td class="py-3 px-4">
-                <span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-mono bg-zinc-100 text-zinc-700 border border-zinc-200">
-                  {{ prod.category }}
-                </span>
-              </td>
-              <td class="py-3 px-4 text-center font-mono text-xs text-zinc-700">
-                <span class="px-2 py-0.5 rounded bg-zinc-100 font-semibold">{{ prod.versions_count }}</span>
-              </td>
-              <td class="py-3 px-4 font-mono tabular-nums text-zinc-700 text-right text-sm font-semibold">
-                {{ formatCurrency(prod.base_price_cents) }}
-              </td>
-              <td class="py-3 px-4 text-center">
-                <span class="inline-block px-2 py-0.5 rounded text-xs font-mono border custom-border text-zinc-600 bg-zinc-50">
-                  {{ prod.steps_count }} pasos
-                </span>
-              </td>
-              <td class="py-3 px-6 text-right">
-                <span class="inline-flex items-center justify-end gap-1.5 text-xs font-mono"
-                      [class.text-emerald-800]="prod.status === 'Publicado'"
-                      [class.text-zinc-600]="prod.status !== 'Publicado'">
-                  <span class="w-2 h-2 rounded-full"
-                        [class.bg-emerald-500]="prod.status === 'Publicado'"
-                        [class.bg-amber-400]="prod.status !== 'Publicado'"></span>
-                  {{ prod.status }}
-                </span>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <div class="h-10 px-5 border-t custom-border bg-zinc-50 flex items-center justify-between text-xs font-mono text-concrete-gray shrink-0">
-      <div>Mostrando {{ filteredProducts().length }} productos configurables</div>
-      <div class="flex items-center gap-2.5"><span class="w-1 h-1 rounded-full bg-zinc-300"></span></div>
-    </div>
-  </section>
-
-  <section class="w-[38%] bg-white rounded-lg border custom-border shadow-sm flex flex-col overflow-hidden">
-    @if (selectedProduct(); as prod) {
-      <div class="p-5 border-b custom-border bg-[#FAFBFA] shrink-0">
-        <div class="flex items-center justify-between mb-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono uppercase tracking-wider font-semibold text-concrete-gray">Ficha de Producto</span>
-            <span class="text-zinc-300">•</span>
-            <span class="text-xs font-mono text-zinc-600 font-medium">#{{ prod.code }}</span>
-          </div>
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono font-medium bg-jungle-green text-white">
-            {{ prod.category }}
-          </span>
+      <!-- FILA DE PESTAÑAS DE ESTADO Y FILTROS AVANZADOS -->
+      <div class="pr__toolbar-filters">
+        <div class="pr__toolbar-tabs" role="tablist" aria-label="Filtrar por estado">
+          <button
+            type="button"
+            (click)="setStatusTab('todos')"
+            class="pr__toolbar-tab"
+            [class.pr__toolbar-tab--active]="selectedStatusTab() === 'todos'"
+          >
+            Activos ({{ activeCount() }})
+          </button>
+          <button
+            type="button"
+            (click)="setStatusTab('draft')"
+            class="pr__toolbar-tab"
+            [class.pr__toolbar-tab--active]="selectedStatusTab() === 'draft'"
+          >
+            Borradores
+          </button>
+          <button
+            type="button"
+            (click)="setStatusTab('published')"
+            class="pr__toolbar-tab"
+            [class.pr__toolbar-tab--active]="selectedStatusTab() === 'published'"
+          >
+            Publicados
+          </button>
+          <button
+            type="button"
+            (click)="setStatusTab('inactivos')"
+            class="pr__toolbar-tab"
+            [class.pr__toolbar-tab--active]="selectedStatusTab() === 'inactivos'"
+          >
+            Inactivos ({{ inactiveCount() }})
+          </button>
         </div>
 
-        <div class="flex items-end justify-between">
-          <div class="space-y-0.5">
-            <h2 class="text-xl font-bold text-forge-black tracking-tight font-sans">{{ prod.name }}</h2>
-            <div class="text-xs text-concrete-gray font-mono">{{ prod.description }}</div>
+        <div class="pr__toolbar-extra-filters">
+          <div class="pr__filter-item pr__filter-item--category">
+            <app-dropdown
+              [options]="categoryFilterOptions()"
+              [value]="selectedCategoryFilter()"
+              [searchable]="true"
+              searchPlaceholder="Filtrar por categoría..."
+              (selectionChange)="selectedCategoryFilter.set($event)"
+              placeholder="Categorías"
+            ></app-dropdown>
           </div>
-          <div class="text-right">
-            <div class="text-[11px] font-mono text-concrete-gray uppercase font-semibold">Precio Base</div>
-            <div class="text-2xl font-bold font-mono text-jungle-green tabular-nums leading-none mt-1">
-              {{ formatCurrency(prod.base_price_cents) }}
-            </div>
+
+          <div class="pr__filter-item pr__filter-item--sort">
+            <app-dropdown
+              [options]="sortOptions"
+              [value]="selectedSortOption()"
+              (selectionChange)="selectedSortOption.set($event)"
+              placeholder="Ordenar por"
+            ></app-dropdown>
           </div>
         </div>
       </div>
+    </div>
 
-      <div class="flex-1 overflow-y-auto divide-y custom-border p-5 space-y-5">
-        <div class="space-y-3 pt-0.5">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path>
-              </svg>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-forge-black font-sans">Versiones Inmutables (Snapshot)</h3>
-            </div>
-            <span class="text-xs font-mono text-concrete-gray font-medium">{{ prod.versions.length }} snapshots</span>
-          </div>
+    <!-- 2. ESPACIO DE TRABAJO (Tabla adaptable + Drawer lateral derecho de 355px) -->
+    <main class="pr__workspace" [class.pr__workspace--drawer-open]="showInspectorDrawer()">
+      <section class="pr__card-table">
+        <div class="pr__table-scroll" tabindex="0" role="region" aria-label="Tabla de productos del taller">
+          <table class="pr__table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th class="pr__th--center">Versiones</th>
+                <th class="pr__th--right">Precio base</th>
+                <th class="pr__th--center">Estado</th>
+                <th class="pr__th--center" style="width: 100px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of filteredProducts(); track item.id) {
+                <tr
+                  (click)="selectProduct(item, true)"
+                  [class.pr__tr--selected]="selectedProductId() === item.id && showInspectorDrawer()"
+                >
+                  <td>
+                    <div class="pr__table-name">
+                      <span class="pr__table-title">{{ item.name }}</span>
+                      <span class="pr__table-code">{{ item.code }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="pr__table-category">{{ item.category }}</span>
+                  </td>
+                  <td class="pr__td--center">
+                    <span class="pr__table-version-badge">v{{ item.versions_count }}</span>
+                  </td>
+                  <td class="pr__td--right">
+                    <span class="pr__table-price">{{ formatCurrency(item.base_price_cents) }}</span>
+                  </td>
+                  <td class="pr__td--center">
+                    <span
+                      class="pr__table-status"
+                      [class.pr__table-status--inactive]="!item.is_active"
+                      [class.pr__table-status--published]="item.is_active && item.status === 'published'"
+                      [class.pr__table-status--draft]="item.is_active && item.status !== 'published'"
+                    >
+                      {{ !item.is_active ? 'Inactivo' : (item.status === 'published' ? 'Publicado' : 'Borrador') }}
+                    </span>
+                  </td>
+                  <td class="pr__td--center" (click)="$event.stopPropagation()">
+                    <div class="pr__table-row-actions">
+                      <button
+                        type="button"
+                        (click)="selectProduct(item, true)"
+                        class="pr__btn-row-action pr__btn-row-action--inspect"
+                        title="Ver ficha y versiones"
+                        aria-label="Ver ficha y versiones"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                          <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                      </button>
+                      @if (item.is_active) {
+                        <button
+                          type="button"
+                          (click)="openEditProductModal(item)"
+                          class="pr__btn-row-action pr__btn-row-action--edit"
+                          title="Editar producto"
+                          aria-label="Editar producto"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="deleteProduct(item)"
+                          class="pr__btn-row-action pr__btn-row-action--delete"
+                          title="Desactivar producto"
+                          aria-label="Desactivar producto"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                          </svg>
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          (click)="reactivateProduct(item)"
+                          class="pr__btn-row-action pr__btn-row-action--reactivate"
+                          title="Reactivar en catálogo"
+                          aria-label="Reactivar en catálogo"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="hardDeleteProduct(item)"
+                          class="pr__btn-row-action pr__btn-row-action--delete"
+                          title="Eliminar definitivamente"
+                          aria-label="Eliminar definitivamente"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                          </svg>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr class="pr__table-row--empty">
+                  <td colspan="6">
+                    <div class="pr__empty">
+                      <div class="pr__empty-icon">
+                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                          <rect height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" width="7" x="3" y="3"></rect>
+                          <rect height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" width="7" x="14" y="3"></rect>
+                          <rect height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" width="7" x="3" y="14"></rect>
+                          <rect height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" width="7" x="14" y="14"></rect>
+                        </svg>
+                      </div>
+                      <h3 class="pr__empty-title">
+                        @if (isLoading()) {
+                          Cargando productos del taller...
+                        } @else if (searchTerm() || selectedCategoryFilter() !== 'todas' || selectedStatusTab() !== 'todos') {
+                          No se encontraron productos con estos filtros
+                        } @else {
+                          Aún no hay productos registrados
+                        }
+                      </h3>
+                      <p class="pr__empty-desc">
+                        Crea tu primer producto base para generar su versión inicial en borrador y comenzar a configurar decisiones.
+                      </p>
+                      <button type="button" (click)="openNewProductModal()" class="pr__empty-btn">
+                        + Registrar producto
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
 
-          <div class="space-y-2">
-            @for (v of prod.versions; track v.version) {
-              <div class="rounded p-3 border custom-border bg-white flex items-center justify-between shadow-xs">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="font-mono text-sm font-bold text-forge-black">{{ v.version }}</span>
-                    @if (v.is_active) {
-                      <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
-                        Activa
-                      </span>
-                    }
-                  </div>
-                  <div class="text-xs font-mono text-zinc-500 mt-0.5">SHA: {{ v.sha }} • {{ v.published_at }}</div>
+        <div class="pr__table-footer">
+          <span>Mostrando {{ filteredProducts().length }} productos de {{ products().length }} totales en catálogo</span>
+        </div>
+      </section>
+
+      <!-- DRAWER / PANEL LATERAL DERECHO DE FICHA DE PRODUCTO (355px igual que recursos) -->
+      @if (showInspectorDrawer()) {
+        <aside class="pr__drawer" [class.pr__drawer--closing]="isClosingDrawer()">
+          @if (selectedProduct(); as prod) {
+            <div class="pr__drawer-header">
+              <div class="pr__drawer-header-top">
+                <div class="pr__drawer-meta">
+                  <span class="pr__drawer-kicker">Ficha de Producto</span>
+                  <span class="pr__drawer-code">{{ prod.code }}</span>
                 </div>
-                <button class="text-xs font-mono text-jungle-green hover:underline cursor-pointer">
-                  Ver snapshot
+                <button type="button" (click)="closeInspector()" class="pr__drawer-close" title="Cerrar panel" aria-label="Cerrar panel">
+                  ✕
                 </button>
               </div>
-            }
-          </div>
-        </div>
 
-        <div class="pt-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
-              </svg>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-forge-black font-sans">Grafo de Flujo (No Monótono)</h3>
-            </div>
-            <span class="text-xs font-mono text-concrete-gray font-medium">{{ prod.steps_count }} nodos</span>
-          </div>
+              <div class="pr__drawer-header-main">
+                <div class="pr__drawer-main-info">
+                  <h2 class="pr__drawer-title">{{ prod.name }}</h2>
+                  <div class="pr__drawer-sub">
+                    <span class="pr__drawer-category">{{ prod.category }}</span>
+                    <span class="pr__drawer-dot">•</span>
+                    <span class="pr__drawer-status-label">
+                      {{ prod.status === 'published' ? 'Publicado' : 'Borrador' }}
+                    </span>
+                  </div>
+                  @if (prod.description) {
+                    <p class="pr__drawer-desc">{{ prod.description }}</p>
+                  }
+                </div>
 
-          <div class="p-3 bg-zinc-50 border custom-border rounded text-xs space-y-2 font-mono">
-            <div class="flex items-center justify-between text-zinc-700">
-              <span>Nodo Inicio → Elección Tablero</span>
-              <span class="text-emerald-700 font-semibold">Prioridad 1</span>
+                <div class="pr__drawer-price-box">
+                  <div class="pr__drawer-price-label">Precio base</div>
+                  <div class="pr__drawer-price-val">{{ formatCurrency(prod.base_price_cents) }}</div>
+                </div>
+              </div>
+
+              <div class="pr__drawer-actions">
+                @if (prod.is_active) {
+                  <button
+                    type="button"
+                    (click)="openEditProductModal(prod)"
+                    class="pr__btn-drawer pr__btn-drawer--edit"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    <span>Editar ficha</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="deleteProduct(prod)"
+                    class="pr__btn-drawer pr__btn-drawer--delete"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                    </svg>
+                    <span>Desactivar</span>
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="reactivateProduct(prod)"
+                    class="pr__btn-drawer pr__btn-drawer--edit"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="23 4 23 10 17 10"></polyline>
+                      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                    <span>Reactivar</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="hardDeleteProduct(prod)"
+                    class="pr__btn-drawer pr__btn-drawer--delete"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    <span>Eliminar</span>
+                  </button>
+                }
+              </div>
             </div>
-            <div class="flex items-center justify-between text-zinc-700">
-              <span>Bifurcación: d.madera == 'roble'</span>
-              <span class="text-emerald-700 font-semibold">si(Cond, Exp)</span>
+
+            <div class="pr__drawer-body">
+              <div class="pr__drawer-section-header">
+                <div class="pr__drawer-section-title">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                  <span>Versiones ({{ prod.versions.length }})</span>
+                </div>
+              </div>
+
+              <div class="pr__versions-list">
+                @for (v of prod.versions; track v.id) {
+                  <div class="pr__version-card" [class.pr__version-card--published]="v.status === 'published'">
+                    <div class="pr__version-card-top">
+                      <strong class="pr__version-number">v{{ v.version_number }}</strong>
+                      <span
+                        class="pr__version-pill"
+                        [class.pr__version-pill--published]="v.status === 'published'"
+                      >
+                        {{ v.status === 'published' ? 'Publicada' : 'Borrador' }}
+                      </span>
+                    </div>
+                    <div class="pr__version-details">
+                      <span>SHA: {{ v.sha_hash ? (v.sha_hash | slice:0:10) : 'Pendiente de publicar' }}</span>
+                      <span>•</span>
+                      <span>{{ v.created_at | date:'dd/MM/yyyy' }}</span>
+                    </div>
+                  </div>
+                } @empty {
+                  <div class="pr__versions-empty">
+                    <p>No hay versiones registradas para este producto.</p>
+                  </div>
+                }
+              </div>
             </div>
-            <div class="flex items-center justify-between text-zinc-700">
-              <span>Cotización Dinámica → Ensamble</span>
-              <span class="text-emerald-700 font-semibold">Int64 centavos</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    }
-  </section>
-</main>
+          }
+        </aside>
+      }
+    </main>
+  </div>
 </div>
-</div>
 
-<!-- MODAL: NUEVO PRODUCTO -->
+<!-- MODAL 1: CREAR NUEVO PRODUCTO -->
 @if (showNewProductModal()) {
-  <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-    <div class="bg-white rounded-xl shadow-2xl border custom-border max-w-md w-full overflow-hidden">
-      <div class="p-5 border-b custom-border bg-zinc-50 flex items-center justify-between">
-        <h3 class="text-base font-bold text-forge-black font-sans">Nuevo Producto Artesanal</h3>
-        <button (click)="showNewProductModal.set(false)" class="text-zinc-400 hover:text-zinc-700 font-mono text-lg cursor-pointer">✕</button>
+  <div class="pr__modal-backdrop" (click)="showNewProductModal.set(false)">
+    <div class="pr__modal" role="dialog" aria-modal="true" aria-labelledby="new-product-title" (click)="$event.stopPropagation()">
+      <div class="pr__modal-header">
+        <h3 id="new-product-title" class="pr__modal-title">Registrar nuevo producto</h3>
+        <button type="button" (click)="showNewProductModal.set(false)" class="pr__modal-close" aria-label="Cerrar">✕</button>
       </div>
 
-      <div class="p-6 space-y-4">
-        <div>
-          <label class="block text-xs font-semibold uppercase font-mono text-concrete-gray mb-1">Nombre del producto</label>
+      <div class="pr__modal-body">
+        <div class="pr__modal-field">
+          <label for="new-prod-name" class="pr__modal-label">Nombre del producto *</label>
           <input
+            id="new-prod-name"
             type="text"
-            [ngModel]="newProductName()"
-            (ngModelChange)="newProductName.set($event)"
-            placeholder="Ej: Mesa de Roble y Latón..."
-            class="w-full h-10 px-3 border custom-border rounded text-sm text-forge-black focus:outline-none focus:border-jungle-green"
+            [(ngModel)]="formProduct.name"
+            placeholder="Ej: Mesa de Roble y Latón, Ramo Silvestre..."
+            class="pr__modal-input"
           />
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold uppercase font-mono text-concrete-gray mb-1">Categoría</label>
-            <select
-              [ngModel]="newProductCategory()"
-              (ngModelChange)="newProductCategory.set($event)"
-              class="w-full h-10 px-3 border custom-border rounded text-sm text-forge-black focus:outline-none focus:border-jungle-green"
-            >
-              <option value="Mobiliario">Mobiliario</option>
-              <option value="Floristería">Floristería</option>
-              <option value="Cerámica">Cerámica</option>
-              <option value="Forja">Forja</option>
-            </select>
+        <div class="pr__modal-grid">
+          <div class="pr__modal-field">
+            <label for="new-prod-code" class="pr__modal-label">Código único *</label>
+            <input
+              id="new-prod-code"
+              type="text"
+              [(ngModel)]="formProduct.code"
+              placeholder="Ej: MESA-01"
+              class="pr__modal-input pr__modal-input--mono"
+            />
           </div>
 
-          <div>
-            <label class="block text-xs font-semibold uppercase font-mono text-concrete-gray mb-1">Precio Base (€)</label>
+          <div class="pr__modal-field">
+            <label for="new-prod-price" class="pr__modal-label">Precio base ($) *</label>
             <input
+              id="new-prod-price"
               type="number"
-              [ngModel]="newProductBasePrice()"
-              (ngModelChange)="newProductBasePrice.set($event)"
-              class="w-full h-10 px-3 border custom-border rounded text-sm text-forge-black font-mono focus:outline-none focus:border-jungle-green"
+              min="0"
+              step="0.01"
+              [(ngModel)]="formPriceDollars"
+              placeholder="0.00"
+              class="pr__modal-input"
             />
           </div>
         </div>
+
+        <div class="pr__modal-field">
+          <label class="pr__modal-label">Categoría *</label>
+
+          @if (formProduct.category) {
+            <div class="pr__cat-selector-chips">
+              <span class="pr__cat-chip">
+                <span>{{ formProduct.category }}</span>
+                <button type="button" (click)="clearCategory()" class="pr__cat-chip-remove" title="Quitar categoría">✕</button>
+              </span>
+            </div>
+          }
+
+          <div class="pr__cat-selector-row">
+            @if (existingWorkshopCategories().length > 0) {
+              <div class="pr__cat-selector-col">
+                <app-dropdown
+                  [options]="existingWorkshopCategories()"
+                  [value]="formProduct.category"
+                  [searchable]="true"
+                  searchPlaceholder="Buscar categoría del taller..."
+                  placeholder="Elegir categoría existente..."
+                  (selectionChange)="selectExistingCategory($event)"
+                ></app-dropdown>
+              </div>
+            }
+            <div class="pr__cat-selector-new">
+              <input
+                type="text"
+                [ngModel]="newCustomCategoryInput()"
+                (ngModelChange)="newCustomCategoryInput.set($event)"
+                (keydown.enter)="$event.preventDefault(); applyCustomCategory()"
+                placeholder="Nueva categoría..."
+                class="pr__modal-input pr__cat-input-custom"
+              />
+              <button
+                type="button"
+                (click)="applyCustomCategory()"
+                [disabled]="!newCustomCategoryInput().trim()"
+                class="pr__cat-btn-add"
+                title="Definir esta categoría"
+              >
+                + Usar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pr__modal-field">
+          <label for="new-prod-desc" class="pr__modal-label">Descripción</label>
+          <input
+            id="new-prod-desc"
+            type="text"
+            [(ngModel)]="formProduct.description"
+            placeholder="Descripción breve del producto configurable..."
+            class="pr__modal-input"
+          />
+        </div>
       </div>
 
-      <div class="p-4 border-t custom-border bg-zinc-50 flex items-center justify-end gap-3">
-        <button
-          (click)="showNewProductModal.set(false)"
-          class="px-4 py-2 rounded border custom-border text-xs font-semibold text-zinc-600 hover:bg-zinc-100 cursor-pointer"
-        >
+      <div class="pr__modal-footer">
+        <button type="button" (click)="showNewProductModal.set(false)" class="pr__modal-btn-cancel">
           Cancelar
         </button>
         <button
+          type="button"
           (click)="saveProduct()"
-          class="px-5 py-2 rounded bg-jungle-green text-white text-xs font-semibold shadow-xs hover:bg-jungle-deep cursor-pointer"
+          [disabled]="isSaving() || !formProduct.name.trim() || !formProduct.code.trim() || (!formProduct.category.trim() && !newCustomCategoryInput().trim())"
+          class="pr__modal-btn-submit"
         >
-          Crear producto
+          {{ isSaving() ? 'Creando...' : 'Crear producto' }}
         </button>
       </div>
     </div>
   </div>
 }
+
+<!-- MODAL 2: EDITAR PRODUCTO -->
+@if (showEditProductModal()) {
+  <div class="pr__modal-backdrop" (click)="showEditProductModal.set(false)">
+    <div class="pr__modal" role="dialog" aria-modal="true" aria-labelledby="edit-product-title" (click)="$event.stopPropagation()">
+      <div class="pr__modal-header">
+        <h3 id="edit-product-title" class="pr__modal-title">Editar producto</h3>
+        <button type="button" (click)="showEditProductModal.set(false)" class="pr__modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="pr__modal-body">
+        <div class="pr__modal-field">
+          <label for="edit-prod-name" class="pr__modal-label">Nombre del producto *</label>
+          <input
+            id="edit-prod-name"
+            type="text"
+            [(ngModel)]="formProduct.name"
+            class="pr__modal-input"
+          />
+        </div>
+
+        <div class="pr__modal-grid">
+          <div class="pr__modal-field">
+            <label for="edit-prod-code" class="pr__modal-label">Código único *</label>
+            <input
+              id="edit-prod-code"
+              type="text"
+              [(ngModel)]="formProduct.code"
+              class="pr__modal-input pr__modal-input--mono"
+            />
+          </div>
+
+          <div class="pr__modal-field">
+            <label for="edit-prod-price" class="pr__modal-label">Precio base ($) *</label>
+            <input
+              id="edit-prod-price"
+              type="number"
+              min="0"
+              step="0.01"
+              [(ngModel)]="formPriceDollars"
+              class="pr__modal-input"
+            />
+          </div>
+        </div>
+
+        <div class="pr__modal-field">
+          <label class="pr__modal-label">Categoría *</label>
+
+          @if (formProduct.category) {
+            <div class="pr__cat-selector-chips">
+              <span class="pr__cat-chip">
+                <span>{{ formProduct.category }}</span>
+                <button type="button" (click)="clearCategory()" class="pr__cat-chip-remove" title="Quitar categoría">✕</button>
+              </span>
+            </div>
+          }
+
+          <div class="pr__cat-selector-row">
+            @if (existingWorkshopCategories().length > 0) {
+              <div class="pr__cat-selector-col">
+                <app-dropdown
+                  [options]="existingWorkshopCategories()"
+                  [value]="formProduct.category"
+                  [searchable]="true"
+                  searchPlaceholder="Buscar categoría del taller..."
+                  placeholder="Elegir categoría existente..."
+                  (selectionChange)="selectExistingCategory($event)"
+                ></app-dropdown>
+              </div>
+            }
+            <div class="pr__cat-selector-new">
+              <input
+                type="text"
+                [ngModel]="newCustomCategoryInput()"
+                (ngModelChange)="newCustomCategoryInput.set($event)"
+                (keydown.enter)="$event.preventDefault(); applyCustomCategory()"
+                placeholder="Nueva categoría..."
+                class="pr__modal-input pr__cat-input-custom"
+              />
+              <button
+                type="button"
+                (click)="applyCustomCategory()"
+                [disabled]="!newCustomCategoryInput().trim()"
+                class="pr__cat-btn-add"
+                title="Definir esta categoría"
+              >
+                + Usar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pr__modal-field">
+          <label for="edit-prod-desc" class="pr__modal-label">Descripción</label>
+          <input
+            id="edit-prod-desc"
+            type="text"
+            [(ngModel)]="formProduct.description"
+            class="pr__modal-input"
+          />
+        </div>
+      </div>
+
+      <div class="pr__modal-footer">
+        <button type="button" (click)="showEditProductModal.set(false)" class="pr__modal-btn-cancel">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="updateProduct()"
+          [disabled]="isSaving() || !formProduct.name.trim() || !formProduct.code.trim() || (!formProduct.category.trim() && !newCustomCategoryInput().trim())"
+          class="pr__modal-btn-submit"
+        >
+          {{ isSaving() ? 'Guardando...' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- DIÁLOGO DE CONFIRMACIÓN PROPIO -->
+@if (confirmModal().isOpen) {
+  <div class="pr__modal-backdrop" (click)="closeConfirm()">
+    <div class="pr__confirm-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="pr__confirm-icon-wrap" [class.pr__confirm-icon-wrap--destructive]="confirmModal().isDestructive">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </div>
+
+      <h3 class="pr__confirm-title">{{ confirmModal().title }}</h3>
+      <p class="pr__confirm-desc">{{ confirmModal().message }}</p>
+
+      <div class="pr__confirm-actions">
+        <button type="button" (click)="closeConfirm()" class="pr__confirm-btn-cancel">
+          {{ confirmModal().cancelText }}
+        </button>
+        <button
+          type="button"
+          (click)="executeConfirm()"
+          class="pr__confirm-btn-confirm"
+          [class.pr__confirm-btn-confirm--destructive]="confirmModal().isDestructive"
+        >
+          {{ confirmModal().confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- NOTIFICACIONES TOAST PROPIAS -->
+<div class="pr__toast-container" aria-live="polite">
+  @for (toast of toasts(); track toast.id) {
+    <div class="pr__toast pr__toast--{{ toast.type }}">
+      <div class="pr__toast-content">
+        <strong class="pr__toast-title">{{ toast.title }}</strong>
+        @if (toast.message) {
+          <p class="pr__toast-message">{{ toast.message }}</p>
+        }
+      </div>
+      <button type="button" (click)="removeToast(toast.id)" class="pr__toast-close" aria-label="Cerrar notificación">✕</button>
+    </div>
+  }
+</div>

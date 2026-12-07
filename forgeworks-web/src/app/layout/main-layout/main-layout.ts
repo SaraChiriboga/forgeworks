@@ -8,7 +8,7 @@ import { InventoryService, Workshop } from '../../core/services/inventory.servic
   selector: 'app-main-layout',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './main-layout.html',
-  styleUrl: './main-layout.css'
+  styleUrl: './main-layout.scss'
 })
 export class MainLayout implements OnInit {
   private authService = inject(AuthService);

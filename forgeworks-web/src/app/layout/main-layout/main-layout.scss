@@ -1,0 +1,255 @@
+@use '../../../styles/variables' as v;
+@use '../../../styles/mixins' as m;
+
+:host {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  font-family: v.$font-body;
+  color: v.$text-primary;
+}
+
+button, a {
+  cursor: pointer;
+  @include m.smooth-transition;
+}
+
+.ml {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: v.$surface-bg;
+
+  &__sidebar {
+    width: 220px;
+    height: 100%;
+    background-color: v.$color-forest;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex-shrink: 0;
+    border-right: 1px solid rgba(0, 0, 0, 0.15);
+    z-index: 20;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.06);
+
+    &-brand {
+      height: 52px;
+      @include m.flex-center;
+      padding: 0 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    &-logo {
+      height: 24px;
+      width: auto;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
+
+    &-nav {
+      margin-top: 1rem;
+      padding: 0 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    &-nav-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.45);
+      padding: 0 0.6rem 0.25rem;
+    }
+
+    &-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.825rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+
+      &--active {
+        background-color: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        font-weight: 600;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+
+        .ml__sidebar-nav-indicator {
+          background-color: #34D399;
+        }
+      }
+
+      &:hover:not(&--active) {
+        background-color: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+      }
+    }
+
+    &-nav-indicator {
+      width: 3px;
+      height: 14px;
+      border-radius: 3px;
+      background-color: transparent;
+      flex-shrink: 0;
+    }
+
+    &-nav-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+  }
+
+  &__main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    position: relative;
+    background: #FAF9F5 radial-gradient(circle, rgba(31, 64, 50, 0.16) 1.25px, transparent 1.25px) 0 0 / 20px 20px;
+  }
+
+  &__header {
+    height: 48px;
+    padding: 0 1.25rem;
+    @include m.flex-between;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #E5E9E6;
+    flex-shrink: 0;
+    z-index: 10;
+
+    &-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.775rem;
+      color: #6C7570;
+    }
+
+    &-profile {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    &-info {
+      text-align: right;
+    }
+
+    &-workshop {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: v.$text-primary;
+      line-height: 1.15;
+    }
+
+    &-artisan {
+      font-size: 0.725rem;
+      color: #6C7570;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.3rem;
+      margin-top: 0.1rem;
+    }
+
+    &-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background-color: rgba(31, 64, 50, 0.1);
+      border: 1px solid rgba(31, 64, 50, 0.2);
+      color: v.$color-forest;
+      font-weight: 600;
+      font-size: 0.75rem;
+      @include m.flex-center;
+    }
+
+    &-logout {
+      background-color: transparent;
+      border: 1px solid #D2DBD5;
+      color: #555E59;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.3rem 0.6rem;
+      border-radius: 5px;
+
+      &:hover {
+        color: v.$color-rust;
+        border-color: rgba(161, 72, 39, 0.4);
+        background-color: rgba(161, 72, 39, 0.05);
+      }
+    }
+  }
+
+  &__breadcrumb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: #555E59;
+    text-decoration: none;
+    padding: 0.2rem 0.45rem;
+    border-radius: 5px;
+    font-weight: 500;
+
+    &:hover {
+      color: v.$color-forest;
+      background-color: rgba(31, 64, 50, 0.06);
+    }
+  }
+
+  &__breadcrumb-home-icon {
+    width: 13px;
+    height: 13px;
+    color: #7B8580;
+  }
+
+  &__breadcrumb-sep {
+    display: inline-flex;
+    align-items: center;
+    color: #A3ACA7;
+
+    svg {
+      width: 11px;
+      height: 11px;
+    }
+  }
+
+  &__breadcrumb-section {
+    color: #555E59;
+    font-weight: 500;
+    padding: 0.2rem 0.35rem;
+  }
+
+  &__breadcrumb-active {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: v.$color-forest;
+  }
+
+  &__content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+}

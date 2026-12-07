@@ -1,228 +1,417 @@
-import { Component, signal, computed, inject } from '@angular/core';
+import { Component, OnInit, signal, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import Swal from 'sweetalert2';
-import { AuthService } from '../../core/services/auth.service';
+import { DatePipe, SlicePipe } from '@angular/common';
+import { ProductService, Product, NewProduct } from '../../core/services/product.service';
+import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown/dropdown.component';
 
-interface ProductItem {
+interface ToastMessage {
   id: number;
-  code: string;
-  name: string;
-  category: string;
-  versions_count: number;
-  base_price_cents: number;
-  steps_count: number;
-  status: string;
-  description: string;
-  versions: { version: string; sha: string; published_at: string; is_active: boolean }[];
+  type: 'success' | 'error' | 'warning' | 'info';
+  title: string;
+  message?: string;
+}
+
+interface ConfirmDialogState {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  confirmText: string;
+  cancelText: string;
+  isDestructive: boolean;
+  onConfirm: (() => void) | null;
 }
 
 @Component({
   selector: 'app-productos',
-  imports: [FormsModule, RouterLink],
+  standalone: true,
+  imports: [FormsModule, DatePipe, SlicePipe, DropdownComponent],
   templateUrl: './productos.html',
-  styleUrl: './productos.css'
+  styleUrl: './productos.scss'
 })
-export class Productos {
-  private authService = inject(AuthService);
+export class Productos implements OnInit {
+  private productService = inject(ProductService);
 
-  // estado de productos
+  products = signal<Product[]>([]);
+  selectedProductId = signal<number | null>(null);
+  isLoading = signal<boolean>(false);
+  isSaving = signal<boolean>(false);
+
   searchTerm = signal<string>('');
-  selectedTab = signal<string>('todos');
+  selectedStatusTab = signal<string>('todos');
+  selectedCategoryFilter = signal<string>('todas');
+  selectedSortOption = signal<string>('recientes');
 
-  artisanName = computed(() => {
-    const profile = this.authService.getUserProfile();
-    if (profile) {
-      const full = `${profile.name || ''} ${profile.last_name || ''}`.trim();
-      if (full) return full;
-      if (profile.email) return profile.email.split('@')[0];
-    }
-    return 'Sara Chiriboga';
-  });
-
-  workshopName = computed(() => {
-    const profile = this.authService.getUserProfile();
-    if (profile?.name) return `Taller de ${profile.name}`;
-    return 'Taller Ébano & Forja';
-  });
-
-  avatarInitials = computed(() => {
-    const name = this.artisanName();
-    if (name) {
-      const parts = name.split(' ').filter(Boolean);
-      if (parts.length >= 2) {
-        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-      }
-      return name.slice(0, 2).toUpperCase();
-    }
-    return 'SC';
-  });
-
-  products = signal<ProductItem[]>([
-    {
-      id: 1,
-      code: 'PRD-0101',
-      name: 'Mesa Comedor Ébano & Latón',
-      category: 'Mobiliario',
-      versions_count: 4,
-      base_price_cents: 34000,
-      steps_count: 12,
-      status: 'Publicado',
-      description: 'Mesa configurable con tablero de madera curada y ensambles de latón macizo',
-      versions: [
-        { version: 'v2.1', sha: 'a89f3e1b', published_at: '01/11/2024', is_active: true },
-        { version: 'v2.0', sha: 'e45c719d', published_at: '15/10/2024', is_active: false },
-        { version: 'v1.0', sha: 'f120aa44', published_at: '01/09/2024', is_active: false }
-      ]
-    },
-    {
-      id: 2,
-      code: 'PRD-0202',
-      name: 'Ramo Silvestre de Rosas Rojas',
-      category: 'Floristería',
-      versions_count: 2,
-      base_price_cents: 4500,
-      steps_count: 6,
-      status: 'Publicado',
-      description: 'Arreglo floral botánico con rosas de temporada y follaje seco',
-      versions: [
-        { version: 'v1.2', sha: 'c771aa90', published_at: '28/10/2024', is_active: true },
-        { version: 'v1.0', sha: 'd998bb12', published_at: '10/10/2024', is_active: false }
-      ]
-    },
-    {
-      id: 3,
-      code: 'PRD-0303',
-      name: 'Jarrón Esculpido Terracota',
-      category: 'Cerámica',
-      versions_count: 3,
-      base_price_cents: 6500,
-      steps_count: 8,
-      status: 'Publicado',
-      description: 'Pieza de torno con esmaltado mineral de doble quema',
-      versions: [
-        { version: 'v3.0', sha: '88bc34fa', published_at: '03/11/2024', is_active: true }
-      ]
-    },
-    {
-      id: 4,
-      code: 'PRD-0104',
-      name: 'Silla de Cuero y Roble Macizo',
-      category: 'Mobiliario',
-      versions_count: 1,
-      base_price_cents: 18000,
-      steps_count: 10,
-      status: 'Borrador',
-      description: 'Asiento ergonómico con cuero vegetal y ensambles a cola de milano',
-      versions: [
-        { version: 'v0.9', sha: '99e4cc11', published_at: 'En edición', is_active: false }
-      ]
-    },
-    {
-      id: 5,
-      code: 'PRD-0401',
-      name: 'Candelabro Forjado a Mano',
-      category: 'Forja',
-      versions_count: 2,
-      base_price_cents: 5500,
-      steps_count: 5,
-      status: 'Publicado',
-      description: 'Hierro forjado en yunque con pátina de cera de abeja natural',
-      versions: [
-        { version: 'v1.1', sha: '33e1ff28', published_at: '20/10/2024', is_active: true }
-      ]
-    }
-  ]);
-
-  selectedProductId = signal<number>(1);
+  showInspectorDrawer = signal<boolean>(false);
+  isClosingDrawer = signal<boolean>(false);
   showNewProductModal = signal<boolean>(false);
+  showEditProductModal = signal<boolean>(false);
 
-  newProductName = signal<string>('');
-  newProductCategory = signal<string>('Mobiliario');
-  newProductBasePrice = signal<number>(120);
+  toasts = signal<ToastMessage[]>([]);
+  private toastCounter = 0;
 
-  selectedProduct = computed(() => {
+  confirmModal = signal<ConfirmDialogState>({
+    isOpen: false,
+    title: '',
+    message: '',
+    confirmText: 'Confirmar',
+    cancelText: 'Cancelar',
+    isDestructive: false,
+    onConfirm: null
+  });
+
+  formProduct: NewProduct = {
+    name: '',
+    code: '',
+    category: '',
+    description: '',
+    base_price_cents: 0
+  };
+  formPriceDollars = 0;
+  newCustomCategoryInput = signal<string>('');
+  private editingProductId: number | null = null;
+
+  readonly sortOptions: DropdownOption[] = [
+    { value: 'recientes', label: 'Orden: Más recientes' },
+    { value: 'nombre_asc', label: 'Nombre (A - Z)' },
+    { value: 'nombre_desc', label: 'Nombre (Z - A)' },
+    { value: 'precio_asc', label: 'Precio (Menor a Mayor)' },
+    { value: 'precio_desc', label: 'Precio (Mayor a Menor)' }
+  ];
+
+  existingWorkshopCategories = computed<DropdownOption[]>(() => {
+    const categoriesMap = new Map<string, string>();
+    this.products().forEach(p => {
+      const clean = p.category?.trim();
+      if (clean && !categoriesMap.has(clean.toLowerCase())) {
+        categoriesMap.set(clean.toLowerCase(), clean);
+      }
+    });
+    const current = this.formProduct.category?.trim();
+    if (current && !categoriesMap.has(current.toLowerCase())) {
+      categoriesMap.set(current.toLowerCase(), current);
+    }
+    return Array.from(categoriesMap.values())
+      .sort((a, b) => a.localeCompare(b))
+      .map(cat => ({ value: cat, label: cat }));
+  });
+
+  categoryFilterOptions = computed<DropdownOption[]>(() => {
+    const categoriesMap = new Map<string, string>();
+    this.products().forEach(p => {
+      const clean = p.category?.trim();
+      if (clean && !categoriesMap.has(clean.toLowerCase())) {
+        categoriesMap.set(clean.toLowerCase(), clean);
+      }
+    });
+    return [
+      { value: 'todas', label: 'Categorías: Todas' },
+      ...Array.from(categoriesMap.values())
+        .sort((a, b) => a.localeCompare(b))
+        .map(cat => ({ value: cat, label: cat }))
+    ];
+  });
+
+  selectedProduct = computed<Product | null>(() => {
     const list = this.products();
     const id = this.selectedProductId();
-    return list.find(p => p.id === id) || list[0];
+    if (!id) return list.length > 0 ? list[0] : null;
+    return list.find(p => p.id === id) || (list.length > 0 ? list[0] : null);
   });
 
-  filteredProducts = computed(() => {
+  activeCount = computed<number>(() => this.products().filter(p => p.is_active).length);
+  inactiveCount = computed<number>(() => this.products().filter(p => !p.is_active).length);
+
+  filteredProducts = computed<Product[]>(() => {
     const query = this.searchTerm().trim().toLowerCase();
-    const tab = this.selectedTab();
+    const statusTab = this.selectedStatusTab();
+    const catFilter = this.selectedCategoryFilter();
+    const sort = this.selectedSortOption();
 
-    return this.products().filter(p => {
-      const matchesTab =
-        tab === 'todos' ||
-        (tab === 'mobiliario' && p.category.toLowerCase() === 'mobiliario') ||
-        (tab === 'floristería' && p.category.toLowerCase() === 'floristería') ||
-        (tab === 'cerámica' && p.category.toLowerCase() === 'cerámica');
-
-      if (!matchesTab) return false;
-
+    const list = this.products().filter(item => {
+      if (statusTab === 'inactivos') {
+        if (item.is_active) return false;
+      } else {
+        if (!item.is_active) return false;
+        if (statusTab !== 'todos' && item.status !== statusTab) return false;
+      }
+      if (catFilter !== 'todas' && item.category.toLowerCase() !== catFilter.toLowerCase()) return false;
       if (!query) return true;
       return (
-        p.name.toLowerCase().includes(query) ||
-        p.code.toLowerCase().includes(query) ||
-        p.category.toLowerCase().includes(query)
+        item.name.toLowerCase().includes(query) ||
+        item.code.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query) ||
+        (item.description ? item.description.toLowerCase().includes(query) : false)
       );
+    });
+
+    return [...list].sort((a, b) => {
+      switch (sort) {
+        case 'nombre_asc':
+          return a.name.localeCompare(b.name);
+        case 'nombre_desc':
+          return b.name.localeCompare(a.name);
+        case 'precio_asc':
+          return a.base_price_cents - b.base_price_cents;
+        case 'precio_desc':
+          return b.base_price_cents - a.base_price_cents;
+        default:
+          return b.id - a.id;
+      }
     });
   });
 
-  selectProduct(prod: ProductItem): void {
-    this.selectedProductId.set(prod.id);
+  ngOnInit(): void {
+    this.loadProducts();
   }
 
-  setTab(tab: string): void {
-    this.selectedTab.set(tab);
+  loadProducts(): void {
+    this.isLoading.set(true);
+    this.productService.getProducts(undefined, true).subscribe({
+      next: (data) => {
+        this.isLoading.set(false);
+        this.products.set(data || []);
+        const currentId = this.selectedProductId();
+        if (currentId && !data.some(p => p.id === currentId)) {
+          this.selectedProductId.set(data.length > 0 ? data[0].id : null);
+          this.showInspectorDrawer.set(false);
+        }
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        this.products.set([]);
+        this.showToast('error', 'Error al cargar catálogo', err?.error?.message || 'No se pudieron obtener los productos.');
+      }
+    });
+  }
+
+  selectProduct(prod: Product, openDrawer = false): void {
+    this.selectedProductId.set(prod.id);
+    if (openDrawer) {
+      this.isClosingDrawer.set(false);
+      this.showInspectorDrawer.set(true);
+    }
+  }
+
+  closeInspector(): void {
+    if (!this.showInspectorDrawer() || this.isClosingDrawer()) return;
+    this.isClosingDrawer.set(true);
+    setTimeout(() => {
+      this.showInspectorDrawer.set(false);
+      this.isClosingDrawer.set(false);
+    }, 220);
+  }
+
+  setStatusTab(tab: string): void {
+    this.selectedStatusTab.set(tab);
   }
 
   openNewProductModal(): void {
-    this.newProductName.set('');
-    this.newProductCategory.set('Mobiliario');
-    this.newProductBasePrice.set(150);
+    this.editingProductId = null;
+    this.newCustomCategoryInput.set('');
+    this.formProduct = {
+      name: '',
+      code: '',
+      category: '',
+      description: '',
+      base_price_cents: 0
+    };
+    this.formPriceDollars = 0;
     this.showNewProductModal.set(true);
   }
 
-  saveProduct(): void {
-    const name = this.newProductName().trim();
-    if (!name) return;
-
-    const newProd: ProductItem = {
-      id: Date.now(),
-      code: 'PRD-0' + Math.floor(100 + Math.random() * 900),
-      name,
-      category: this.newProductCategory(),
-      versions_count: 1,
-      base_price_cents: Math.round(this.newProductBasePrice() * 100),
-      steps_count: 6,
-      status: 'Borrador',
-      description: 'Nuevo producto artesanal configurable',
-      versions: [
-        { version: 'v0.1', sha: 'b' + Math.random().toString(16).slice(2, 8), published_at: 'Borrador', is_active: true }
-      ]
+  openEditProductModal(product: Product): void {
+    this.editingProductId = product.id;
+    this.newCustomCategoryInput.set('');
+    this.formProduct = {
+      name: product.name,
+      code: product.code,
+      category: product.category,
+      description: product.description || '',
+      base_price_cents: product.base_price_cents
     };
+    this.formPriceDollars = Number((product.base_price_cents / 100).toFixed(2));
+    this.showEditProductModal.set(true);
+  }
 
-    this.products.update(list => [newProd, ...list]);
-    this.selectProduct(newProd);
-    this.showNewProductModal.set(false);
+  selectExistingCategory(category: string): void {
+    if (category) {
+      this.formProduct.category = category;
+    }
+  }
 
-    Swal.fire({
-      icon: 'success',
-      title: 'Producto creado',
-      text: `Se inició el modelado de ${newProd.name}`,
-      timer: 1800,
-      showConfirmButton: false
+  applyCustomCategory(): void {
+    const clean = this.newCustomCategoryInput().trim();
+    if (!clean) return;
+    this.formProduct.category = clean;
+    this.newCustomCategoryInput.set('');
+  }
+
+  clearCategory(): void {
+    this.formProduct.category = '';
+  }
+
+  saveProduct(): void {
+    const name = this.formProduct.name.trim();
+    const code = this.formProduct.code.trim().toUpperCase();
+    const category = (this.formProduct.category || this.newCustomCategoryInput()).trim();
+    if (!name || !code || !category) {
+      this.showToast('warning', 'Campos requeridos', 'Completa el nombre, código y categoría.');
+      return;
+    }
+
+    const priceCents = Math.round((Number(this.formPriceDollars) || 0) * 100);
+    if (priceCents < 0) {
+      this.showToast('warning', 'Precio inválido', 'El precio base no puede ser negativo.');
+      return;
+    }
+
+    this.isSaving.set(true);
+    this.productService.createProduct({
+      name,
+      code,
+      category,
+      description: this.formProduct.description?.trim() || undefined,
+      base_price_cents: priceCents
+    }).subscribe({
+      next: (created) => {
+        this.isSaving.set(false);
+        this.products.update(list => [created, ...list]);
+        this.selectProduct(created, true);
+        this.showNewProductModal.set(false);
+        this.showToast('success', 'Producto creado', `"${created.name}" creado con versión v1 en borrador.`);
+      },
+      error: (err) => {
+        this.isSaving.set(false);
+        const firstFieldErr = err?.error?.errors ? Object.values(err.error.errors).flat()[0] : null;
+        this.showToast('error', 'No se pudo crear', String(firstFieldErr || err?.error?.message || 'Error al registrar el producto.'));
+      }
     });
   }
 
-  formatCurrency(cents: number): string {
-    const euros = (cents / 100).toFixed(2).replace('.', ',');
-    return `${euros} €`;
+  updateProduct(): void {
+    if (!this.editingProductId) return;
+    const name = this.formProduct.name.trim();
+    const code = this.formProduct.code.trim().toUpperCase();
+    const category = (this.formProduct.category || this.newCustomCategoryInput()).trim();
+    if (!name || !code || !category) {
+      this.showToast('warning', 'Campos requeridos', 'Completa el nombre, código y categoría.');
+      return;
+    }
+
+    const priceCents = Math.round((Number(this.formPriceDollars) || 0) * 100);
+    if (priceCents < 0) {
+      this.showToast('warning', 'Precio inválido', 'El precio base no puede ser negativo.');
+      return;
+    }
+
+    this.isSaving.set(true);
+    this.productService.updateProduct(this.editingProductId, {
+      name,
+      code,
+      category,
+      description: this.formProduct.description?.trim() || undefined,
+      base_price_cents: priceCents
+    }).subscribe({
+      next: (updated) => {
+        this.isSaving.set(false);
+        this.products.update(list => list.map(p => (p.id === updated.id ? updated : p)));
+        this.showEditProductModal.set(false);
+        this.showToast('success', 'Producto actualizado', `Se guardaron los cambios de "${updated.name}".`);
+      },
+      error: (err) => {
+        this.isSaving.set(false);
+        const firstFieldErr = err?.error?.errors ? Object.values(err.error.errors).flat()[0] : null;
+        this.showToast('error', 'No se pudo actualizar', String(firstFieldErr || err?.error?.message || 'Error al actualizar el producto.'));
+      }
+    });
   }
 
-  logout(): void {
-    this.authService.logout();
+  deleteProduct(product: Product): void {
+    this.confirmModal.set({
+      isOpen: true,
+      title: `¿Desactivar "${product.name}"?`,
+      message: 'El producto pasará a la pestaña Inactivos (oculto del catálogo). Desde ahí podrás reactivarlo o eliminarlo definitivamente.',
+      confirmText: 'Sí, desactivar',
+      cancelText: 'Cancelar',
+      isDestructive: true,
+      onConfirm: () => {
+        this.productService.deleteProduct(product.id, false).subscribe({
+          next: () => {
+            this.products.update(list =>
+              list.map(p => (p.id === product.id ? { ...p, is_active: false } : p))
+            );
+            this.showToast('success', 'Producto desactivado', `"${product.name}" se movió a la pestaña Inactivos.`);
+          },
+          error: (err) => {
+            this.showToast('error', 'Error al desactivar', err?.error?.message || 'No se pudo desactivar el producto.');
+          }
+        });
+      }
+    });
+  }
+
+  reactivateProduct(product: Product): void {
+    this.productService.updateProduct(product.id, { is_active: true }).subscribe({
+      next: (updated) => {
+        this.products.update(list => list.map(p => (p.id === updated.id ? updated : p)));
+        this.showToast('success', 'Producto reactivado', `"${updated.name}" vuelve a estar activo en el catálogo.`);
+      },
+      error: (err) => {
+        const firstFieldErr = err?.error?.errors ? Object.values(err.error.errors).flat()[0] : null;
+        this.showToast('error', 'No se pudo reactivar', String(firstFieldErr || err?.error?.message || 'Ya existe un producto activo con ese código.'));
+      }
+    });
+  }
+
+  hardDeleteProduct(product: Product): void {
+    this.confirmModal.set({
+      isOpen: true,
+      title: `¿Eliminar definitivamente "${product.name}"?`,
+      message: 'Esta acción borra el producto y sus borradores de la base de datos de forma permanente y no se puede deshacer.',
+      confirmText: 'Eliminar para siempre',
+      cancelText: 'Cancelar',
+      isDestructive: true,
+      onConfirm: () => {
+        this.productService.deleteProduct(product.id, true).subscribe({
+          next: () => {
+            this.products.update(list => list.filter(p => p.id !== product.id));
+            if (this.selectedProductId() === product.id) {
+              this.closeInspector();
+              this.selectedProductId.set(null);
+            }
+            this.showToast('success', 'Producto eliminado', `"${product.name}" fue eliminado definitivamente.`);
+          },
+          error: (err) => {
+            this.showToast('error', 'No se pudo eliminar', err?.error?.message || 'Error al eliminar el producto.');
+          }
+        });
+      }
+    });
+  }
+
+  closeConfirm(): void {
+    this.confirmModal.update(state => ({ ...state, isOpen: false, onConfirm: null }));
+  }
+
+  executeConfirm(): void {
+    const callback = this.confirmModal().onConfirm;
+    this.closeConfirm();
+    if (callback) callback();
+  }
+
+  showToast(type: ToastMessage['type'], title: string, message?: string): void {
+    const id = ++this.toastCounter;
+    this.toasts.update(list => [...list, { id, type, title, message }]);
+    setTimeout(() => this.removeToast(id), 4000);
+  }
+
+  removeToast(id: number): void {
+    this.toasts.update(list => list.filter(t => t.id !== id));
+  }
+
+  formatCurrency(cents?: number): string {
+    if (cents === undefined || cents === null) return '$0,00';
+    const dollars = (cents / 100).toFixed(2).replace('.', ',');
+    return `$${dollars}`;
   }
 }
-

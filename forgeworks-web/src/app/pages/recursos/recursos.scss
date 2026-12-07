@@ -18,8 +18,8 @@ h1, h2, h3 {
   display: flex;
   flex: 1;
   min-height: 0;
-  height: 100vh;
-  width: 100vw;
+  height: 100%;
+  width: 100%;
   overflow: hidden;
   color: v.$text-primary;
 }
