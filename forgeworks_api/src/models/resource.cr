@@ -17,6 +17,7 @@ class Resource < BaseModel
   end
 
   has_many resource_lots : ResourceLot
+  has_many resource_substitutes : ResourceSubstitute
 
   def consumible? : Bool
     resource_type == "consumible"

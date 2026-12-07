@@ -28,7 +28,9 @@ import {
   Resource,
   ResourceLot,
   NewResource,
-  NewResourceLot
+  NewResourceLot,
+  ResourceSubstitute,
+  NewResourceSubstitute
 } from '../../core/services/inventory.service';
 
 @Component({
@@ -104,6 +106,11 @@ export class Recursos implements OnInit {
   resources = signal<Resource[]>([]);
   selectedResourceId = signal<number | null>(null);
   lots = signal<ResourceLot[]>([]);
+  substitutes = signal<ResourceSubstitute[]>([]);
+  drawerTab = signal<'lotes' | 'sustitutos'>('lotes');
+  selectedSubstituteCandidateId = signal<string>('');
+  substituteFactor = signal<number>(1.0);
+  substituteLoading = signal<boolean>(false);
   searchTerm = signal<string>('');
   selectedTab = signal<string>('todos');
 
@@ -314,6 +321,22 @@ export class Recursos implements OnInit {
     return list.find(r => r.id === id) || (list.length > 0 ? list[0] : null);
   });
 
+  // recursos candidatos que pueden ser sustitutos del recurso seleccionado
+  availableCandidateSubstitutes = computed<Resource[]>(() => {
+    const current = this.selectedResource();
+    if (!current) return [];
+    const currentSubIds = new Set(this.substitutes().map(s => s.substitute_id));
+    return this.resources().filter(r => r.id !== current.id && !currentSubIds.has(r.id) && r.is_active);
+  });
+
+  candidateSubstituteOptions = computed<DropdownOption[]>(() => {
+    return this.availableCandidateSubstitutes().map(r => ({
+      value: String(r.id),
+      label: r.name,
+      subtitle: `${r.internal_name || 'S/C'} • ${r.unit}`
+    }));
+  });
+
   // filtro combinado
   filteredResources = computed(() => {
     const query = this.searchTerm().trim().toLowerCase();
@@ -457,6 +480,8 @@ export class Recursos implements OnInit {
   selectResource(resource: Resource, openDrawer = false): void {
     this.selectedResourceId.set(resource.id);
     this.newLot.resource_id = resource.id;
+    this.selectedSubstituteCandidateId.set('');
+    this.substituteFactor.set(1.0);
     if (openDrawer) {
       this.isClosingDrawer.set(false);
       this.showInspectorDrawer.set(true);
@@ -470,6 +495,8 @@ export class Recursos implements OnInit {
         this.lots.set([]);
       }
     });
+
+    this.loadSubstitutes(resource.id);
   }
 
   closeInspector(): void {
@@ -848,6 +875,84 @@ export class Recursos implements OnInit {
           },
           error: (err) => {
             this.showToast("error", "Error al eliminar lote", err?.error?.message || "No se pudo eliminar el lote");
+          }
+        });
+      }
+    });
+  }
+
+  loadSubstitutes(resourceId: number): void {
+    this.inventoryService.getSubstitutes(resourceId).subscribe({
+      next: (subs) => {
+        this.substitutes.set(subs || []);
+      },
+      error: () => {
+        this.substitutes.set([]);
+      }
+    });
+  }
+
+  addSubstituted(): void {
+    const res = this.selectedResource();
+    const candidateVal = this.selectedSubstituteCandidateId();
+    const factor = this.substituteFactor();
+
+    if (!res) {
+      this.showToast("warning", "Recurso no seleccionado", "Debes seleccionar un recurso principal.");
+      return;
+    }
+
+    if (!candidateVal) {
+      this.showToast("warning", "Sustituto requerido", "Por favor selecciona el material sustituto.");
+      return;
+    }
+
+    const candidateId = Number(candidateVal);
+    if (!candidateId || isNaN(candidateId)) {
+      this.showToast("warning", "Sustituto requerido", "Por favor selecciona un material válido.");
+      return;
+    }
+
+    if (!factor || factor <= 0) {
+      this.showToast("warning", "Factor inválido", "El factor de conversión debe ser mayor a 0.");
+      return;
+    }
+
+    this.substituteLoading.set(true);
+    this.inventoryService.addSubstituted(res.id, {
+      substitute_id: candidateId,
+      factor: factor
+    }).subscribe({
+      next: (created) => {
+        this.substituteLoading.set(false);
+        this.substitutes.update(subs => [...subs, created]);
+        this.selectedSubstituteCandidateId.set('');
+        this.substituteFactor.set(1.0);
+        this.showToast("success", "Sustituto vinculado", `"${created.substitute_name}" agregado como alternativa.`);
+      },
+      error: (err) => {
+        this.substituteLoading.set(false);
+        const errorMsg = err?.error?.message || (err?.error?.errors?.substitute_id ? err.error.errors.substitute_id[0] : "No se pudo vincular el sustituto.");
+        this.showToast("error", "Error al vincular", errorMsg);
+      }
+    });
+  }
+
+  deleteSubstitute(substituteId: number, name: string): void {
+    this.askConfirm({
+      title: "¿Desvincular sustituto?",
+      message: `¿Estás seguro de que deseas retirar "${name}" como material alternativo?`,
+      confirmText: "Sí, desvincular",
+      cancelText: "Cancelar",
+      isDestructive: true,
+      onConfirm: () => {
+        this.inventoryService.deleteSubstitute(substituteId).subscribe({
+          next: () => {
+            this.substitutes.update(subs => subs.filter(s => s.id !== substituteId));
+            this.showToast("success", "Sustituto retirado", `"${name}" fue desvinculado exitosamente.`);
+          },
+          error: (err) => {
+            this.showToast("error", "Error al desvincular", err?.error?.message || "No se pudo desvincular el sustituto.");
           }
         });
       }

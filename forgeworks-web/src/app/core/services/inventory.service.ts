@@ -76,6 +76,22 @@ export interface NewWorkshop {
   category: string;
 }
 
+export interface ResourceSubstitute {
+  id: number;
+  resource_id: number;
+  substitute_id: number;
+  substitute_name: string;
+  substitute_internal_name: string;
+  substitute_unit: string;
+  factor: number;
+  created_at: string;
+}
+
+export interface NewResourceSubstitute {
+  substitute_id: number;
+  factor: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -139,6 +155,24 @@ export class InventoryService {
   // eliminar un lote de inventario
   deleteResourceLot(lotId: number): Observable<{ message: string }> {
     return this.http.delete<{ message: string }>(`${this.apiUrl}/resource_lots/${lotId}`);
+  }
+
+  // obtener los sustitutos de un recurso
+  getSubstitutes(resourceId: number): Observable<ResourceSubstitute[]> {
+    return this.http.get<ResourceSubstitute[]>(`${this.apiUrl}/resources/${resourceId}/substitutes`);
+  }
+
+  // agregar un sustituto a un recurso
+  addSubstituted(resourceId: number, data: NewResourceSubstitute): Observable<ResourceSubstitute> {
+    return this.http.post<ResourceSubstitute>(`${this.apiUrl}/resources/${resourceId}/substitutes`, {
+      substitute_id: data.substitute_id,
+      resource_substitute: { factor: data.factor }
+    });
+  }
+
+  // eliminar un sustituto de un recurso
+  deleteSubstitute(substituteId: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/resource_substitutes/${substituteId}`);
   }
 }
 

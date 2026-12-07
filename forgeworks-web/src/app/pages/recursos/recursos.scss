@@ -949,6 +949,44 @@ button, input, a {
       gap: 0.4rem;
     }
 
+    &-tabs {
+      display: flex;
+      border-bottom: 1px solid #E2E8E4;
+      background-color: #FAFBF9;
+      padding: 0 1rem;
+      gap: 0.5rem;
+    }
+
+    &-tab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0.55rem 0.5rem;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: #6C7570;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.15s ease;
+
+      svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      &:hover {
+        color: v.$color-forest;
+      }
+
+      &--active {
+        color: v.$color-forest;
+        font-weight: 600;
+        border-bottom-color: v.$color-forest;
+      }
+    }
+
     &-body {
       flex: 1;
       overflow-y: auto;
@@ -959,7 +997,6 @@ button, input, a {
     }
 
     &-lots-header {
-      @include m.flex-between;
     }
 
     &-lots-title {
@@ -1041,6 +1078,161 @@ button, input, a {
       text-align: center;
       font-size: 0.72rem;
       color: #6C7570;
+    }
+  }
+
+  &__substitutes-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  &__substitute-box {
+    background-color: #F8FAF9;
+    border: 1px solid #DDE5E0;
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+
+    &-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: v.$color-forest;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+  }
+
+  &__substitute-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  &__substitute-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  &__substitute-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    &--resource {
+      width: 100%;
+
+      app-dropdown {
+        display: block;
+        width: 100%;
+      }
+    }
+
+    &--factor {
+      width: 85px;
+      flex-shrink: 0;
+    }
+  }
+
+  &__substitute-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #555E59;
+  }
+
+  &__substitute-input {
+    height: 38px;
+    font-size: 0.8rem;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 0 0.5rem;
+    background-color: #ffffff;
+    color: v.$text-primary;
+    box-sizing: border-box;
+    width: 100%;
+    outline: none;
+    transition: all 0.15s ease;
+
+    &:focus {
+      border-color: v.$color-forest;
+      box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.12);
+    }
+  }
+
+  &__substitute-action {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  &__btn-add-substitute {
+    width: 100%;
+    height: 38px;
+    padding: 0 0.75rem;
+    background-color: v.$color-forest;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+    box-sizing: border-box;
+
+    &:hover:not(:disabled) {
+      background-color: #163227;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__substitute-hint {
+    font-size: 0.68rem;
+    color: #6C7570;
+    line-height: 1.35;
+    margin: 0;
+  }
+
+  &__substitutes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  &__substitute-card {
+    &-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    &-name {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.76rem;
+      color: v.$text-primary;
+    }
+
+    &-rate {
+      font-size: 0.71rem;
+      color: #555E59;
     }
   }
 

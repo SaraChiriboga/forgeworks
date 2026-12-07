@@ -372,73 +372,179 @@
               </div>
             </div>
 
-            <!-- Contenido scrollable: Trazabilidad de lotes simplificada -->
-            <div class="rc__drawer-body">
-              <div class="rc__drawer-lots-header">
-                <div class="rc__drawer-lots-title">
-                  <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path>
-                  </svg>
-                  <span>Lotes de producción ({{ lots().length }})</span>
-                </div>
-                <button (click)="openNewLotModal()" class="rc__btn-drawer-add-lot">
-                  + Nuevo lote
-                </button>
-              </div>
+            <!-- PESTAÑAS DEL PANEL: Lotes / Sustitutos -->
+            <div class="rc__drawer-tabs">
+              <button
+                type="button"
+                class="rc__drawer-tab"
+                [class.rc__drawer-tab--active]="drawerTab() === 'lotes'"
+                (click)="drawerTab.set('lotes')"
+              >
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <span>Lotes ({{ lots().length }})</span>
+              </button>
+              <button
+                type="button"
+                class="rc__drawer-tab"
+                [class.rc__drawer-tab--active]="drawerTab() === 'sustitutos'"
+                (click)="drawerTab.set('sustitutos')"
+              >
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <span>Sustitutos ({{ substitutes().length }})</span>
+              </button>
+            </div>
 
-              <div class="rc__drawer-lots-list">
-                @for (lot of lots(); track lot.id; let i = $index) {
-                  <div
-                    class="rc__drawer-lot-card"
-                    [class.rc__drawer-lot-card--priority]="i === 0 && res.resource_type === 'perecedero'"
-                  >
-                    <div class="rc__drawer-lot-card-top">
-                      <div class="rc__drawer-lot-card-code">
-                        <strong>{{ lot.lot_number }}</strong>
-                        @if (i === 0 && res.resource_type === 'perecedero') {
-                          <span class="rc__drawer-priority-pill">Prioritario</span>
+            <!-- Contenido scrollable del panel -->
+            <div class="rc__drawer-body">
+              @if (drawerTab() === 'lotes') {
+                <div class="rc__drawer-lots-header">
+                  <button (click)="openNewLotModal()" class="rc__btn-drawer-add-lot">
+                    + Nuevo lote
+                  </button>
+                </div>
+
+                <div class="rc__drawer-lots-list">
+                  @for (lot of lots(); track lot.id; let i = $index) {
+                    <div
+                      class="rc__drawer-lot-card"
+                      [class.rc__drawer-lot-card--priority]="i === 0 && res.resource_type === 'perecedero'"
+                    >
+                      <div class="rc__drawer-lot-card-top">
+                        <div class="rc__drawer-lot-card-code">
+                          <strong>{{ lot.lot_number }}</strong>
+                          @if (i === 0 && res.resource_type === 'perecedero') {
+                            <span class="rc__drawer-priority-pill">Prioritario</span>
+                          }
+                        </div>
+
+                        <div class="rc__drawer-lot-card-actions">
+                          <button
+                            (click)="openEditLotModal(lot)"
+                            title="Editar lote"
+                            class="rc__lot-icon-btn"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                          </button>
+                          <button
+                            (click)="deleteLot(lot.id)"
+                            title="Dar de baja lote"
+                            class="rc__lot-icon-btn rc__lot-icon-btn--delete"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="rc__drawer-lot-details">
+                        <span><strong>{{ lot.quantity }}</strong> {{ res.unit }}</span>
+                        <span>•</span>
+                        <span>Ingreso: {{ lot.received_at | date:'dd/MM/yyyy' }}</span>
+                        @if (lot.expires_at) {
+                          <span>•</span>
+                          <span [style.color]="i === 0 && res.resource_type === 'perecedero' ? '#A14827' : 'inherit'">
+                            Vence: {{ lot.expires_at | date:'dd/MM/yyyy' }}
+                          </span>
                         }
                       </div>
+                    </div>
+                  } @empty {
+                    <div class="rc__drawer-lots-empty">
+                      <p>No hay lotes registrados para este recurso.</p>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="rc__substitutes-section">
 
-                      <div class="rc__drawer-lot-card-actions">
-                        <button
-                          (click)="openEditLotModal(lot)"
-                          title="Editar lote"
-                          class="rc__lot-icon-btn"
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                          </svg>
-                        </button>
-                        <button
-                          (click)="deleteLot(lot.id)"
-                          title="Dar de baja lote"
-                          class="rc__lot-icon-btn rc__lot-icon-btn--delete"
-                        >
-                          ✕
-                        </button>
+                  <!-- Formulario para asociar un nuevo sustituto -->
+                  <div class="rc__substitute-box">
+                    <span class="rc__substitute-box-title">Vincular nuevo sustituto</span>
+                    <div class="rc__substitute-form">
+                      <div class="rc__substitute-field rc__substitute-field--resource">
+                        <label class="rc__substitute-label">Material alternativo</label>
+                        <app-dropdown
+                          [options]="candidateSubstituteOptions()"
+                          [value]="selectedSubstituteCandidateId()"
+                          [searchable]="true"
+                          searchPlaceholder="Buscar por nombre o código..."
+                          placeholder="Selecciona un recurso..."
+                          (selectionChange)="selectedSubstituteCandidateId.set($event)"
+                        ></app-dropdown>
+                      </div>
+
+                      <div class="rc__substitute-row">
+                        <div class="rc__substitute-field rc__substitute-field--factor">
+                          <label class="rc__substitute-label">Factor</label>
+                          <input
+                            type="number"
+                            class="rc__substitute-input"
+                            step="0.05"
+                            min="0.01"
+                            placeholder="1.0"
+                            [ngModel]="substituteFactor()"
+                            (ngModelChange)="substituteFactor.set(+$event)"
+                          />
+                        </div>
+
+                        <div class="rc__substitute-action">
+                          <button
+                            type="button"
+                            class="rc__btn-add-substitute"
+                            [disabled]="!selectedSubstituteCandidateId() || substituteLoading()"
+                            (click)="addSubstituted()"
+                          >
+                            @if (substituteLoading()) {
+                              <span>Vinculando...</span>
+                            } @else {
+                              <span>+ Vincular</span>
+                            }
+                          </button>
+                        </div>
                       </div>
                     </div>
+                  </div>
 
-                    <div class="rc__drawer-lot-details">
-                      <span><strong>{{ lot.quantity }}</strong> {{ res.unit }}</span>
-                      <span>•</span>
-                      <span>Ingreso: {{ lot.received_at | date:'dd/MM/yyyy' }}</span>
-                      @if (lot.expires_at) {
-                        <span>•</span>
-                        <span [style.color]="i === 0 && res.resource_type === 'perecedero' ? '#A14827' : 'inherit'">
-                          Vence: {{ lot.expires_at | date:'dd/MM/yyyy' }}
-                        </span>
-                      }
-                    </div>
+                  <!-- Lista de sustitutos vinculados -->
+                  <div class="rc__substitutes-list">
+                    @for (sub of substitutes(); track sub.id) {
+                      <div class="rc__drawer-lot-card rc__substitute-card">
+                        <div class="rc__drawer-lot-card-top">
+                          <div class="rc__drawer-lot-card-code">
+                            <strong>{{ sub.substitute_name }}</strong>
+                            <span class="rc__drawer-priority-pill" style="background:#EBF5F0; color:#1F4032; border:1px solid #C2E2D4;">
+                              {{ sub.substitute_internal_name }}
+                            </span>
+                          </div>
+
+                          <button
+                            (click)="deleteSubstitute(sub.id, sub.substitute_name)"
+                            title="Desvincular sustituto"
+                            class="rc__lot-icon-btn rc__lot-icon-btn--delete"
+                          >
+                            ✕
+                          </button>
+                        </div>
+
+                        <div class="rc__drawer-lot-details">
+                          <span>Equivalencia: 1 {{ res.unit }} de {{ res.name }} = <strong>{{ sub.factor }} {{ sub.substitute_unit }}</strong></span>
+                        </div>
+                      </div>
+                    } @empty {
+                      <div class="rc__drawer-lots-empty">
+                        <p>No hay sustitutos configurados para este material.</p>
+                        <small>Si este recurso se agota, el motor de encargos no tendrá alternativa automática.</small>
+                      </div>
+                    }
                   </div>
-                } @empty {
-                  <div class="rc__drawer-lots-empty">
-                    <p>No hay lotes registrados para este recurso.</p>
-                  </div>
-                }
-              </div>
+                </div>
+              }
             </div>
           }
         </aside>
