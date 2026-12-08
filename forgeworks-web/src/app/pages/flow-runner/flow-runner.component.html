@@ -1,0 +1,285 @@
+<div class="fr" [class.fr--dark]="darkMode()">
+  <header class="fr__topbar">
+    <div class="fr__topbar-left">
+      <button type="button" class="fr__btn fr__btn--ghost" (click)="backToCatalog()">
+        ← Catálogo
+      </button>
+      @if (currentStep(); as step) {
+        <div class="fr__product-meta">
+          <span class="fr__kicker">{{ step.workshop_name }} · v{{ step.version_number }}</span>
+          <span class="fr__product-name">{{ step.product_name }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="fr__topbar-right">
+      <button type="button" class="fr__btn fr__btn--ghost" (click)="toggleTheme()">
+        {{ darkMode() ? 'Modo claro' : 'Modo oscuro' }}
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <main class="fr__loading">Cargando configuración desde el servidor...</main>
+  } @else if (currentStep(); as step) {
+    <div class="fr__workspace">
+      <!-- Columna principal: Progreso, Alertas y Paso Actual (W3/W4) -->
+      <main class="fr__main">
+        <!-- Barra de progreso interactiva (W3) -->
+        <section class="fr__progress">
+          @if (step.current_node; as node) {
+            <div class="fr__progress-head">
+              <span class="fr__section-kicker">
+                PASO {{ node.step_index }} DE {{ node.total_steps }}: {{ node.title }}
+              </span>
+              @if (node.editing_previous) {
+                <span class="fr__editing-pill">Editando paso previo</span>
+              }
+            </div>
+          }
+
+          <nav class="fr__stepper" aria-label="Progreso del encargo">
+            @for (ps of step.steps_progress; track ps.node_id; let idx = $index) {
+              <button
+                type="button"
+                class="fr__step-pill"
+                [attr.data-status]="ps.status"
+                [disabled]="!ps.clickable"
+                (click)="goToStep(ps)"
+                [title]="ps.invalidation_reason || (ps.clickable ? 'Volver a editar ' + ps.title : ps.title)"
+              >
+                <span class="fr__step-num">{{ idx + 1 }}</span>
+                <span class="fr__step-label">{{ ps.title }}</span>
+              </button>
+            }
+          </nav>
+        </section>
+
+        <hr class="fr__divider" />
+
+        <!-- Alerta de pasos invalidados (Criterio #5) -->
+        @if (step.invalidated_steps.length > 0) {
+          <div class="fr__banner fr__banner--invalidated" role="alert">
+            <span class="fr__banner-kicker">REVISIÓN REQUERIDA POR CAMBIO PREVIO</span>
+            @for (inv of step.invalidated_steps; track inv.node_id) {
+              <p class="fr__banner-text">
+                <strong>{{ inv.title }}:</strong> {{ inv.reason }}
+              </p>
+            }
+          </div>
+        }
+
+        <!-- Aviso de pasos descartados por cambio de rama -->
+        @if (step.discarded_steps.length > 0) {
+          <div class="fr__banner fr__banner--info" role="status">
+            <span class="fr__banner-kicker">RUTA ACTUALIZADA</span>
+            @for (disc of step.discarded_steps; track disc.node_id) {
+              <p class="fr__banner-text">{{ disc.reason }}</p>
+            }
+          </div>
+        }
+
+        <!-- Avisos activos de reglas -->
+        @if (step.warnings.length > 0) {
+          <div class="fr__banner fr__banner--warning" role="status">
+            <span class="fr__banner-kicker">AVISOS DEL TALLER</span>
+            @for (w of step.warnings; track w) {
+              <p class="fr__banner-text">{{ w }}</p>
+            }
+          </div>
+        }
+
+        @if (errorMessage()) {
+          <div class="fr__banner fr__banner--error" role="alert">{{ errorMessage() }}</div>
+        }
+
+        <!-- Contenido dinámico del nodo actual -->
+        @if (step.current_node; as node) {
+          @if (node.node_type === 'paso') {
+            <section class="fr__step-body">
+              <div class="fr__fields">
+                @for (dec of step.decisions; track dec.id) {
+                  <app-dynamic-decision-field
+                    [decision]="dec"
+                    [value]="draftAnswers()[dec.key]"
+                    [errorMessage]="fieldErrors()[dec.key] || null"
+                    [disabled]="submitting()"
+                    (valueChange)="updateAnswer(dec.key, $event)"
+                  />
+                }
+              </div>
+
+              <div class="fr__step-actions">
+                <button
+                  type="button"
+                  class="fr__btn fr__btn--primary"
+                  [disabled]="submitting()"
+                  (click)="submitStep()"
+                >
+                  @if (submitting()) {
+                    Evaluando en el servidor...
+                  } @else if (node.editing_previous) {
+                    Guardar cambios y recalcular
+                  } @else {
+                    Continuar →
+                  }
+                </button>
+              </div>
+            </section>
+          } @else if (node.node_type === 'cotizacion') {
+            <section class="fr__summary-node">
+              <span class="fr__section-kicker">RESUMEN DE TU CONFIGURACIÓN</span>
+              <p class="fr__summary-sub">
+                Todas tus decisiones fueron validadas contra las reglas y el inventario vivo del taller. Puedes editar cualquier paso anterior en la barra superior si deseas ajustar algo.
+              </p>
+
+              <div class="fr__answers-grid">
+                @for (entry of answerEntries(); track entry.key) {
+                  <div class="fr__answer-item">
+                    <span class="fr__answer-key">{{ entry.key }}</span>
+                    <span class="fr__answer-val">{{ entry.value }}</span>
+                  </div>
+                }
+              </div>
+
+              <div class="fr__step-actions">
+                <button type="button" class="fr__btn fr__btn--outline" (click)="openPriceWhy()">
+                  ¿Por qué este precio?
+                </button>
+                <button
+                  type="button"
+                  class="fr__btn fr__btn--primary"
+                  [disabled]="submitting()"
+                  (click)="submitStep()"
+                >
+                  {{ submitting() ? 'Procesando...' : 'Confirmar configuración →' }}
+                </button>
+              </div>
+            </section>
+          } @else if (node.node_type === 'fin') {
+            <section class="fr__summary-node">
+              <span class="fr__section-kicker">CONFIGURACIÓN COMPLETADA</span>
+              <p class="fr__summary-sub">
+                Tu encargo #{{ step.instance_id }} quedó configurado en la versión inmutable v{{ step.version_number }} con {{ step.events_count }} eventos auditables registrados.
+              </p>
+
+              <div class="fr__answers-grid">
+                @for (entry of answerEntries(); track entry.key) {
+                  <div class="fr__answer-item">
+                    <span class="fr__answer-key">{{ entry.key }}</span>
+                    <span class="fr__answer-val">{{ entry.value }}</span>
+                  </div>
+                }
+              </div>
+
+              <div class="fr__step-actions">
+                <button type="button" class="fr__btn fr__btn--outline" (click)="openPriceWhy()">
+                  Ver desglose de precio
+                </button>
+                <button type="button" class="fr__btn fr__btn--primary" (click)="backToCatalog()">
+                  Volver al portal de clientes
+                </button>
+              </div>
+            </section>
+          }
+        }
+      </main>
+
+      <!-- Panel lateral / barra inferior fija de estimación en vivo (W3) -->
+      <aside class="fr__estimate" aria-label="Estimación de precio y plazo">
+        <span class="fr__section-kicker">ESTIMACIÓN EN VIVO</span>
+
+        <div class="fr__estimate-primary">
+          <div class="fr__estimate-price">{{ formatCents(step.estimate.objetivo_cents) }}</div>
+          <div class="fr__estimate-range">
+            Rango: {{ formatCents(step.estimate.rango_bajo_cents) }} – {{ formatCents(step.estimate.rango_alto_cents) }}
+          </div>
+        </div>
+
+        <div class="fr__estimate-meta">
+          <div class="fr__meta-row">
+            <span>Plazo estimado</span>
+            <strong>{{ step.estimate.estimated_days }} {{ step.estimate.estimated_days === 1 ? 'día' : 'días' }}</strong>
+          </div>
+          <div class="fr__meta-row">
+            <span>Eventos registrados</span>
+            <strong>{{ step.events_count }}</strong>
+          </div>
+        </div>
+
+        <button type="button" class="fr__btn fr__btn--outline fr__why-btn" (click)="openPriceWhy()">
+          ¿Por qué este precio?
+        </button>
+      </aside>
+    </div>
+
+    <!-- Modal / Sheet "¿Por qué este precio?" -->
+    @if (showPriceWhyModal()) {
+      <div class="fr__modal-backdrop" (click)="closePriceWhy()">
+        <div class="fr__modal" role="dialog" aria-modal="true" aria-label="Desglose de precio y plazo" (click)="$event.stopPropagation()">
+          <div class="fr__modal-head">
+            <span class="fr__section-kicker">¿POR QUÉ ESTE PRECIO?</span>
+            <button type="button" class="fr__modal-close" (click)="closePriceWhy()" aria-label="Cerrar">✕</button>
+          </div>
+
+          <div class="fr__modal-kpis">
+            <div class="fr__kpi">
+              <span>PRECIO OBJETIVO</span>
+              <strong>{{ formatCents(step.estimate.objetivo_cents) }}</strong>
+            </div>
+            <div class="fr__kpi">
+              <span>RANGO ESTIMADO</span>
+              <strong>{{ formatCents(step.estimate.rango_bajo_cents) }} – {{ formatCents(step.estimate.rango_alto_cents) }}</strong>
+            </div>
+            <div class="fr__kpi">
+              <span>PLAZO PROYECTADO</span>
+              <strong>{{ step.estimate.estimated_days }} {{ step.estimate.estimated_days === 1 ? 'día' : 'días' }}</strong>
+            </div>
+          </div>
+
+          <hr class="fr__divider" />
+
+          @if (step.estimate.desglose.length > 0) {
+            <div class="fr__breakdown">
+              <span class="fr__section-kicker">DESGLOSE DE COSTOS Y AJUSTES</span>
+              @for (item of step.estimate.desglose; track $index) {
+                <div class="fr__breakdown-row">
+                  <span>{{ item.label }}</span>
+                  <strong>{{ formatCents(item.amount_cents) }}</strong>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="fr__summary-sub">
+              El taller muestra el precio consolidado sin desglose línea por línea.
+            </p>
+          }
+
+          @if (step.estimate.stages.length > 0) {
+            <hr class="fr__divider" />
+            <div class="fr__breakdown">
+              <span class="fr__section-kicker">ETAPAS DE PRODUCCIÓN</span>
+              @for (st of step.estimate.stages; track st.stage_id) {
+                <div class="fr__breakdown-row">
+                  <span>{{ st.name }} ({{ st.work_hours }}h trabajo{{ st.wait_hours > 0 ? ' + ' + st.wait_hours + 'h espera' : '' }})</span>
+                  <strong>{{ st.estimated_days }} d</strong>
+                </div>
+              }
+              @if (step.estimate.rule_extra_days > 0) {
+                <div class="fr__breakdown-row">
+                  <span>Tiempo adicional por reglas aplicadas</span>
+                  <strong>+{{ step.estimate.rule_extra_days }} d</strong>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  } @else {
+    <main class="fr__loading">
+      <p>{{ errorMessage() || 'No se encontró el encargo solicitado.' }}</p>
+      <button type="button" class="fr__btn fr__btn--primary" (click)="backToCatalog()">Volver al catálogo</button>
+    </main>
+  }
+</div>

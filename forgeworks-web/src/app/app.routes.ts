@@ -44,6 +44,11 @@ export const routes: Routes = [
     title: 'Portal de Clientes - ForgeWorks'
   },
   {
+    path: 'encargos/:id',
+    loadComponent: () => import('./pages/flow-runner/flow-runner.component').then(m => m.FlowRunnerComponent),
+    title: 'Configurar encargo - ForgeWorks'
+  },
+  {
     path: 'onboarding',
     loadComponent: () => import('./pages/onboarding/onboarding').then(m => m.Onboarding),
     title: 'Registro de taller - ForgeWorks'

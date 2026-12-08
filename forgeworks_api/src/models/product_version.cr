@@ -15,6 +15,7 @@ class ProductVersion < BaseModel
     has_many graph_nodes : GraphNode
     has_many graph_edges : GraphEdge
     has_many test_cases : TestCase
+    has_many instances : Instance
   end
 
   def draft? : Bool

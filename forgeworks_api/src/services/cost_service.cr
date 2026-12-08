@@ -48,7 +48,7 @@ class CostService
   end
 
   def self.calculate(
-    cost_model : CostModel?,
+    cost_model : CostModel | SnapshotLoader::SnapshotCostModel | Nil,
     consumptions : Hash(String, Float64),
     resources_by_name : Hash(String, Resource),
     total_stage_hours : Float64,

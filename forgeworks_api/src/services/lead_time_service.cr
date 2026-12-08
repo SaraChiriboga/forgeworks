@@ -42,7 +42,7 @@ class LeadTimeService
   end
 
   def self.calculate(
-    stages : Array(ProductionStage),
+    stages : Array(ProductionStage) | Array(SnapshotLoader::SnapshotStage),
     eval_values : Hash(String, Float64),
     resources_by_id : Hash(Int64, Resource),
     resource_overrides : Hash(String, Float64) = {} of String => Float64,

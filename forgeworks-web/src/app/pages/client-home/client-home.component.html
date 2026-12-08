@@ -1,29 +1,162 @@
-<main class="client-home">
-  <div class="client-home__container">
-    <header class="client-home__header">
-      <div class="client-home__brand">
-        <img src="/images/logo.svg" alt="ForgeWorks" class="client-home__logo" />
+<div class="ch" [class.ch--dark]="darkMode()">
+  <header class="ch__topbar">
+    <div class="ch__brand">
+      <img src="/images/logo.svg" alt="ForgeWorks" class="ch__logo" />
+      <div class="ch__brand-copy">
+        <span class="ch__kicker">PORTAL DE CLIENTES</span>
+        <span class="ch__welcome">Hola{{ userProfile?.name ? ', ' + userProfile?.name : '' }}</span>
       </div>
-      <button type="button" class="client-home__logout-btn" (click)="logout()">
+    </div>
+
+    <div class="ch__actions">
+      @if (hasWorkshop) {
+        <button type="button" class="ch__btn ch__btn--ghost" (click)="goToWorkshop()">
+          Volver al taller
+        </button>
+      }
+      <button type="button" class="ch__btn ch__btn--ghost" (click)="toggleTheme()">
+        {{ darkMode() ? 'Modo claro' : 'Modo oscuro' }}
+      </button>
+      <button type="button" class="ch__btn ch__btn--outline" (click)="logout()">
         Cerrar sesión
       </button>
-    </header>
+    </div>
+  </header>
 
-    <section class="client-home__card">
-      <div class="client-home__badge">Portal de Clientes</div>
-      <h1 class="client-home__title">
-        Bienvenido{{ userProfile?.name ? ', ' + userProfile?.name : '' }}
-      </h1>
-      <p class="client-home__text">
-        El catálogo público y la experiencia de exploración de talleres para clientes se encuentra actualmente en desarrollo activo.
-      </p>
-      <div class="client-home__notice">
-        <span class="client-home__dot" aria-hidden="true"></span>
-        <span class="client-home__notice-text">
-          Próximamente podrás encargar piezas únicas, cotizar en caliente y seguir el proceso artesanal paso a paso.
-        </span>
+  <main class="ch__main">
+    @if (errorMessage()) {
+      <div class="ch__alert" role="alert">{{ errorMessage() }}</div>
+    }
+
+    <!-- Sección 1: Catálogo de Productos Publicados (Wireframe W2) -->
+    <section class="ch__section">
+      <div class="ch__section-head">
+        <div>
+          <span class="ch__section-kicker">CATÁLOGO DE PRODUCTOS PUBLICADOS</span>
+          <p class="ch__section-sub">
+            Elige un producto configurable de cualquier taller para diseñar tu encargo paso a paso con precio y plazo en vivo.
+          </p>
+        </div>
+
+        <div class="ch__filters">
+          <input
+            type="search"
+            class="ch__search"
+            placeholder="Buscar producto o taller..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+          <div class="ch__filter-dd">
+            <app-dropdown
+              [options]="workshopOptions()"
+              [value]="selectedWorkshop()"
+              (selectionChange)="selectedWorkshop.set($event)"
+              placeholder="Todos los talleres"
+            />
+          </div>
+          <div class="ch__filter-dd">
+            <app-dropdown
+              [options]="categoryOptions()"
+              [value]="selectedCategory()"
+              (selectionChange)="selectedCategory.set($event)"
+              placeholder="Todas las categorías"
+            />
+          </div>
+        </div>
       </div>
-    </section>
-  </div>
-</main>
 
+      @if (loading()) {
+        <div class="ch__empty">Cargando catálogo de talleres...</div>
+      } @else if (filteredProducts().length === 0) {
+        <div class="ch__empty">
+          No hay productos publicados que coincidan con el filtro actual.
+        </div>
+      } @else {
+        <div class="ch__grid">
+          @for (prod of filteredProducts(); track prod.id) {
+            <article class="ch__product">
+              <div class="ch__product-top">
+                <span class="ch__workshop-tag">{{ prod.workshop_name }}</span>
+                <span class="ch__version-tag">v{{ prod.version_number }}</span>
+              </div>
+
+              <div class="ch__product-title">{{ prod.name }}</div>
+              <div class="ch__product-cat">{{ prod.category }} · {{ prod.workshop_location }}</div>
+
+              @if (prod.description) {
+                <p class="ch__product-desc">{{ prod.description }}</p>
+              }
+
+              <div class="ch__product-metrics">
+                <div class="ch__metric">
+                  <span class="ch__metric-label">DESDE</span>
+                  <span class="ch__metric-val">{{ formatCents(prod.from_price_cents) }}</span>
+                </div>
+                <div class="ch__metric">
+                  <span class="ch__metric-label">PLAZO BASE</span>
+                  <span class="ch__metric-val">{{ prod.estimated_days }} {{ prod.estimated_days === 1 ? 'día' : 'días' }}</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="ch__btn ch__btn--primary ch__product-cta"
+                [disabled]="startingProductId() !== null"
+                (click)="startOrder(prod)"
+              >
+                {{ startingProductId() === prod.id ? 'Iniciando encargo...' : 'Hacer encargo' }}
+              </button>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <hr class="ch__divider" />
+
+    <!-- Sección 2: Mis Encargos en Curso y Recientes -->
+    <section class="ch__section">
+      <div class="ch__section-head">
+        <div>
+          <span class="ch__section-kicker">MIS ENCARGOS</span>
+          <p class="ch__section-sub">
+            Retoma cualquier configuración en curso o revisa el detalle de tus encargos previos.
+          </p>
+        </div>
+      </div>
+
+      @if (myFlows().length === 0) {
+        <div class="ch__empty">Aún no has iniciado ningún encargo. Selecciona un producto del catálogo superior.</div>
+      } @else {
+        <div class="ch__flows-list">
+          @for (flow of myFlows(); track flow.id) {
+            <div class="ch__flow-row">
+              <div class="ch__flow-info">
+                <div class="ch__flow-title">
+                  {{ flow.product_name }}
+                  <span class="ch__version-tag">v{{ flow.version_number }}</span>
+                </div>
+                <div class="ch__flow-meta">
+                  {{ flow.workshop_name }} · Encargo #{{ flow.id }}
+                </div>
+              </div>
+
+              <div class="ch__flow-right">
+                <span class="ch__status-pill" [attr.data-status]="flow.status">
+                  {{ statusLabel(flow.status) }}
+                </span>
+                <div class="ch__flow-price">
+                  <strong>{{ formatCents(flow.estimated_price_cents) }}</strong>
+                  <span>{{ flow.estimated_days }} {{ flow.estimated_days === 1 ? 'día' : 'días' }}</span>
+                </div>
+                <button type="button" class="ch__btn ch__btn--outline" (click)="openFlow(flow)">
+                  {{ flow.status === 'en_curso' ? 'Continuar' : 'Ver detalle' }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  </main>
+</div>
