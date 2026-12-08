@@ -22,7 +22,7 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
       <section class="tp-section">
         <header class="tp-section__head">
           <div class="tp-section__text">
-            <h3 class="tp-section__title">Probador interactivo</h3>
+            <span class="tp-section__title">PROBADOR INTERACTIVO</span>
             <p class="tp-section__sub">Simula las respuestas del cliente y altera el stock en caliente. Nada de esto modifica tu inventario real.</p>
           </div>
           <div class="tp-actions">
@@ -204,7 +204,7 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
       <section class="tp-section">
         <header class="tp-section__head">
           <div class="tp-section__text">
-            <h3 class="tp-section__title">Validación y publicación</h3>
+            <span class="tp-section__title">VALIDACIÓN Y PUBLICACIÓN</span>
             <p class="tp-section__sub">Al publicar se congela una copia inmutable de la versión con huella SHA-256. Los encargos en curso nunca cambian.</p>
           </div>
           <button type="button" class="tp-btn" (click)="runValidation()">Revalidar</button>
@@ -269,40 +269,44 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
   styles: [`
     :host { display: block; width: 100%; }
     * { box-sizing: border-box; }
-    .tp { display: flex; flex-direction: column; width: 100%; max-width: 1100px; }
-    .tp-section { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
-    .tp-section__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    .tp { display: flex; flex-direction: column; width: 100%; }
+    .tp-section { display: flex; flex-direction: column; gap: 1rem; min-width: 0; width: 100%; }
+    .tp-section__head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
     .tp-section__text { min-width: 0; flex: 1; }
-    .tp-section__title { margin: 0; font-size: 1.05rem; color: #1F4032; }
-    .tp-section__sub { margin: 0.25rem 0 0; font-size: 0.82rem; color: #5B6E65; line-height: 1.45; }
-    .tp-divider { border: none; border-top: 1px solid #DCE3DF; margin: 1.75rem 0; width: 100%; }
+    .tp-section__title { display: block; font-family: 'Roboto', sans-serif; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #1F4032; }
+    .tp-section__sub { margin: 0.2rem 0 0; font-size: 0.78rem; color: #6C7570; line-height: 1.4; }
+    .tp-divider { border: none; border-top: 1px solid #E5EBE7; margin: 1.5rem 0; width: 100%; }
     .tp-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
-    .tp-btn { border: 1px solid #DCE3DF; background: #fff; color: #1F4032; border-radius: 8px; padding: 0.55rem 1rem; font-weight: 600; font-size: 0.84rem; cursor: pointer; white-space: nowrap; }
+    .tp-btn { border: 1px solid #D9E0DC; background: #fff; color: #1F4032; border-radius: 6px; height: 34px; padding: 0 0.9rem; font-weight: 500; font-size: 0.78rem; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
     .tp-btn:hover:not(:disabled) { border-color: #1F4032; }
     .tp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .tp-btn--primary { background: #1F4032; color: #fff; border-color: #1F4032; }
-    .tp-btn--primary:hover:not(:disabled) { background: #163025; }
-    .tp-btn--rust { background: #A14827; color: #fff; border-color: #A14827; padding: 0.65rem 1.4rem; }
-    .tp-btn--rust:hover:not(:disabled) { background: #863B1F; border-color: #863B1F; }
+    .tp-btn--primary:hover:not(:disabled) { background: #163327; }
+    .tp-btn--rust { background: #A14827; color: #fff; border-color: #A14827; height: 36px; padding: 0 1.25rem; }
+    .tp-btn--rust:hover:not(:disabled) { background: #88391C; border-color: #88391C; }
 
-    .tp-group { display: flex; flex-direction: column; gap: 0.6rem; }
-    .tp-group__title { margin: 0; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #607269; }
+    .tp-group { display: flex; flex-direction: column; gap: 0.55rem; width: 100%; }
+    .tp-group__title { margin: 0; font-family: 'Roboto', sans-serif; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #7A8580; }
     .tp-group__hint { text-transform: none; letter-spacing: 0; font-weight: 400; color: #8C9690; }
-    .tp-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.85rem 1rem; }
-    .tp-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-    .tp-field__label { font-size: 0.8rem; color: #2D4037; font-weight: 500; }
-    .tp-field__label code { font-size: 0.74rem; color: #8C9690; font-weight: 400; margin-left: 0.2rem; }
-    .tp-input { display: flex; align-items: center; height: 38px; border: 1.5px solid #DCE3DF; border-radius: 8px; background: #fff; overflow: hidden; }
+    .tp-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem 1.1rem; width: 100%; }
+    @media (max-width: 900px) { .tp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .tp-fields { grid-template-columns: minmax(0, 1fr); } }
+    .tp-field { display: flex; flex-direction: column; gap: 0.28rem; min-width: 0; }
+    .tp-field__label { font-size: 0.76rem; color: #3E4742; font-weight: 500; }
+    .tp-field__label code { font-size: 0.72rem; color: #8C9690; font-weight: 400; margin-left: 0.2rem; }
+    .tp-input { display: flex; align-items: center; height: 36px; border: 1px solid #D9E0DC; border-radius: 6px; background: #fff; overflow: hidden; }
     .tp-input:focus-within { border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.1); }
-    .tp-input input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; padding: 0 0.65rem; font-size: 0.86rem; background: transparent; }
-    .tp-input__affix { padding: 0 0.65rem 0 0; font-size: 0.8rem; color: #607269; white-space: nowrap; }
-    .tp-plain-input { width: 100%; height: 38px; padding: 0 0.65rem; border: 1.5px solid #DCE3DF; border-radius: 8px; font-size: 0.86rem; }
+    .tp-input input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; padding: 0 0.6rem; font-size: 0.82rem; background: transparent; color: #231F20; }
+    .tp-input__affix { padding: 0 0.6rem 0 0; font-size: 0.78rem; color: #6C7570; white-space: nowrap; }
+    .tp-plain-input { width: 100%; height: 36px; padding: 0 0.65rem; border: 1px solid #D9E0DC; border-radius: 6px; font-size: 0.82rem; color: #231F20; }
     .tp-plain-input:focus { outline: none; border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.1); }
-    .tp-muted { color: #8C9690; font-size: 0.8rem; margin: 0; }
+    .tp-muted { color: #8C9690; font-size: 0.78rem; margin: 0; }
+    ::ng-deep .tp .fw-dropdown__trigger { min-height: 36px; height: 36px; border: 1px solid #D9E0DC; border-radius: 6px; font-size: 0.82rem; }
 
-    .tp-result { display: flex; flex-direction: column; gap: 1rem; padding-top: 0.25rem; }
-    .tp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.65rem; }
+    .tp-result { display: flex; flex-direction: column; gap: 1rem; padding-top: 0.25rem; width: 100%; }
+    .tp-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; width: 100%; }
+    @media (max-width: 900px) { .tp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .tp-kpi { background: #F6F8F7; border-radius: 10px; padding: 0.75rem 0.9rem; display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .tp-kpi--accent { background: #EBF2EE; box-shadow: inset 3px 0 0 #1F4032; }
     .tp-kpi__label { font-size: 0.74rem; color: #607269; }

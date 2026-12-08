@@ -14,7 +14,7 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
       <section class="cs-section">
         <header class="cs-section__head">
           <div class="cs-section__text">
-            <h3 class="cs-section__title">Modelo de costos</h3>
+            <span class="cs-section__title">MODELO DE COSTOS</span>
             <p class="cs-section__sub">Todos los montos se guardan en centavos enteros. Los márgenes se aplican sobre el costo total.</p>
           </div>
           @if (isDraft) {
@@ -113,7 +113,7 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
       <section class="cs-section">
         <header class="cs-section__head">
           <div class="cs-section__text">
-            <h3 class="cs-section__title">Etapas de producción y plazos</h3>
+            <span class="cs-section__title">ETAPAS DE PRODUCCIÓN Y PLAZOS</span>
             <p class="cs-section__sub">
               Las horas pueden ser una fórmula con <code>d.*</code> o <code>v.*</code>. El plazo se calcula con la capacidad diaria del recurso (capacidad semanal ÷ 5).
             </p>
@@ -183,38 +183,41 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
   styles: [`
     :host { display: block; width: 100%; }
     * { box-sizing: border-box; }
-    .cs { display: flex; flex-direction: column; width: 100%; max-width: 1100px; }
-    .cs-section { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
-    .cs-section__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    .cs { display: flex; flex-direction: column; width: 100%; }
+    .cs-section { display: flex; flex-direction: column; gap: 1rem; min-width: 0; width: 100%; }
+    .cs-section__head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
     .cs-section__text { min-width: 0; flex: 1; }
-    .cs-section__title { margin: 0; font-size: 1.05rem; color: #1F4032; }
-    .cs-section__sub { margin: 0.25rem 0 0; font-size: 0.82rem; color: #5B6E65; line-height: 1.45; }
-    .cs-section__sub code { font-size: 0.78rem; color: #A14827; }
-    .cs-divider { border: none; border-top: 1px solid #DCE3DF; margin: 1.75rem 0; width: 100%; }
+    .cs-section__title { display: block; font-family: 'Roboto', sans-serif; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #1F4032; }
+    .cs-section__sub { margin: 0.2rem 0 0; font-size: 0.78rem; color: #6C7570; line-height: 1.4; }
+    .cs-section__sub code { font-size: 0.76rem; color: #A14827; }
+    .cs-divider { border: none; border-top: 1px solid #E5EBE7; margin: 1.5rem 0; width: 100%; }
 
-    .cs-group { display: flex; flex-direction: column; gap: 0.6rem; }
-    .cs-group__title { margin: 0; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #607269; }
-    .cs-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.85rem 1rem; }
-    .cs-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-    .cs-field__label { font-size: 0.78rem; color: #2D4037; font-weight: 500; }
+    .cs-group { display: flex; flex-direction: column; gap: 0.55rem; width: 100%; }
+    .cs-group__title { margin: 0; font-family: 'Roboto', sans-serif; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #7A8580; }
+    .cs-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem 1.1rem; width: 100%; }
+    @media (max-width: 900px) { .cs-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .cs-fields { grid-template-columns: minmax(0, 1fr); } }
+    .cs-field { display: flex; flex-direction: column; gap: 0.28rem; min-width: 0; }
+    .cs-field__label { font-size: 0.76rem; color: #3E4742; font-weight: 500; }
 
-    .cs-input { display: flex; align-items: center; height: 38px; border: 1.5px solid #DCE3DF; border-radius: 8px; background: #fff; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s; }
+    .cs-input { display: flex; align-items: center; height: 36px; border: 1px solid #D9E0DC; border-radius: 6px; background: #fff; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s; }
     .cs-input:focus-within { border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.1); }
-    .cs-input input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; padding: 0 0.65rem; font-size: 0.86rem; background: transparent; }
+    .cs-input input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; padding: 0 0.6rem; font-size: 0.82rem; background: transparent; color: #231F20; }
     .cs-input input:disabled { color: #8C9690; }
-    .cs-input__affix { padding: 0 0 0 0.65rem; font-size: 0.82rem; color: #607269; font-weight: 600; white-space: nowrap; }
-    .cs-input__affix--end { padding: 0 0.65rem 0 0; font-weight: 500; }
+    .cs-input__affix { padding: 0 0 0 0.6rem; font-size: 0.78rem; color: #6C7570; font-weight: 600; white-space: nowrap; }
+    .cs-input__affix--end { padding: 0 0.6rem 0 0; font-weight: 500; }
 
-    .cs-plain-input { width: 100%; height: 38px; padding: 0 0.65rem; border: 1.5px solid #DCE3DF; border-radius: 8px; font-size: 0.86rem; background: #fff; }
+    .cs-plain-input { width: 100%; height: 36px; padding: 0 0.65rem; border: 1px solid #D9E0DC; border-radius: 6px; font-size: 0.82rem; background: #fff; color: #231F20; }
     .cs-plain-input:focus { outline: none; border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.1); }
-    .cs-plain-input--mono { font-family: 'Roboto Mono', ui-monospace, monospace !important; font-size: 0.82rem; }
+    .cs-plain-input--mono { font-family: 'Roboto Mono', ui-monospace, monospace !important; font-size: 0.8rem; }
 
-    .cs-btn { border: none; border-radius: 8px; padding: 0.55rem 1.05rem; font-weight: 600; cursor: pointer; font-size: 0.84rem; white-space: nowrap; }
+    .cs-btn { border: none; border-radius: 6px; height: 34px; padding: 0 0.95rem; font-weight: 500; cursor: pointer; font-size: 0.78rem; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
     .cs-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .cs-btn--primary { background: #1F4032; color: #fff; }
-    .cs-btn--primary:hover:not(:disabled) { background: #163025; }
-    .cs-btn--rust { background: #A14827; color: #fff; height: 38px; }
-    .cs-btn--rust:hover:not(:disabled) { background: #863B1F; }
+    .cs-btn--primary:hover:not(:disabled) { background: #163327; }
+    .cs-btn--rust { background: #A14827; color: #fff; height: 36px; }
+    .cs-btn--rust:hover:not(:disabled) { background: #88391C; }
+    ::ng-deep .cs .fw-dropdown__trigger { min-height: 36px; height: 36px; border: 1px solid #D9E0DC; border-radius: 6px; font-size: 0.82rem; }
     .cs-alert { padding: 0.6rem 0.85rem; background: #EBF2EE; color: #1F4032; border-radius: 8px; font-size: 0.82rem; }
     .cs-alert--err { background: #FDECE8; color: #A14827; }
 

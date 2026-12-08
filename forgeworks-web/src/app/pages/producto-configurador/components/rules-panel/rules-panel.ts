@@ -35,7 +35,7 @@ import { RuleActionsEditorComponent } from '../rule-actions-editor/rule-actions-
     <div class="rp">
       <header class="rp__toolbar">
         <div>
-          <h3 class="rp__title">{{ editorOpen() ? (editingRuleId() ? 'Editar regla' : 'Nueva regla de negocio') : 'Reglas de negocio' }}</h3>
+          <span class="rp__title">{{ editorOpen() ? (editingRuleId() ? 'EDITAR REGLA' : 'NUEVA REGLA DE NEGOCIO') : 'REGLAS DE NEGOCIO' }}</span>
           <p class="rp__subtitle">
             @if (editorOpen()) {
               Configura la regla en 3 pasos: dale un nombre, define cuándo aplica y qué acciones dispara.
@@ -224,19 +224,19 @@ import { RuleActionsEditorComponent } from '../rule-actions-editor/rule-actions-
   styles: [`
     :host { display: block; width: 100%; }
     * { box-sizing: border-box; }
-    .rp { display: flex; flex-direction: column; gap: 1.1rem; width: 100%; max-width: 1100px; }
-    .rp__toolbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
-    .rp__title { margin: 0; font-size: 1.05rem; color: #1F4032; }
-    .rp__subtitle { margin: 0.25rem 0 0; font-size: 0.82rem; color: #5B6E65; }
+    .rp { display: flex; flex-direction: column; gap: 1rem; width: 100%; }
+    .rp__toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .rp__title { display: block; font-family: 'Roboto', sans-serif; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #1F4032; }
+    .rp__subtitle { margin: 0.2rem 0 0; font-size: 0.78rem; color: #6C7570; }
     .rp__primary-btn {
-      padding: 0.55rem 1.05rem; border-radius: 8px; border: none; background: #1F4032;
-      color: #fff; font-weight: 600; font-size: 0.84rem; cursor: pointer;
+      height: 34px; padding: 0 0.95rem; border-radius: 6px; border: none; background: #1F4032;
+      color: #fff; font-weight: 500; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center;
     }
-    .rp__primary-btn:hover:not(:disabled) { background: #163025; }
+    .rp__primary-btn:hover:not(:disabled) { background: #163327; }
     .rp__primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .rp__ghost-btn {
-      padding: 0.5rem 0.9rem; border-radius: 8px; border: 1px solid #DCE3DF;
-      background: #fff; color: #1F4032; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+      height: 34px; padding: 0 0.85rem; border-radius: 6px; border: 1px solid #D9E0DC;
+      background: #fff; color: #1F4032; font-weight: 500; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center;
     }
     .rp__ghost-btn:hover:not(:disabled) { border-color: #1F4032; }
     .rp__alert {
@@ -251,7 +251,7 @@ import { RuleActionsEditorComponent } from '../rule-actions-editor/rule-actions-
       width: 24px; height: 24px; border-radius: 50%; background: #1F4032; color: #fff;
       font-size: 0.78rem; font-weight: 700; display: inline-grid; place-content: center; flex-shrink: 0;
     }
-    .re__step-title { margin: 0; font-size: 0.92rem; color: #1F4032; font-weight: 600; }
+    .re__step-title { margin: 0; font-family: 'Roboto', sans-serif; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: #1F4032; font-weight: 700; }
     .re__divider { border: none; border-top: 1px solid #E5EBE7; margin: 1.35rem 0; width: 100%; }
 
     .re__top { display: flex; gap: 1.25rem; align-items: flex-end; flex-wrap: wrap; }
