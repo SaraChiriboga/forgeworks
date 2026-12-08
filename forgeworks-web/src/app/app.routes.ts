@@ -2,11 +2,15 @@ import { Routes } from '@angular/router';
 import { Login } from './pages/login/login';
 import { Users } from './pages/users/users';
 import { MainLayout } from './layout/main-layout/main-layout';
+import { authGuard } from './core/guards/auth.guard';
+import { adminGuard } from './core/guards/admin.guard';
+import { workshopGuard } from './core/guards/workshop.guard';
 
 export const routes: Routes = [
   {
     path: '',
     component: MainLayout,
+    canActivate: [authGuard, workshopGuard],
     children: [
       { path: '', redirectTo: 'recursos', pathMatch: 'full' },
       {
@@ -40,11 +44,13 @@ export const routes: Routes = [
   { path: 'login', component: Login, title: 'Login - ForgeWorks' },
   {
     path: 'cliente',
+    canActivate: [authGuard],
     loadComponent: () => import('./pages/client-home/client-home.component').then(m => m.ClientHomeComponent),
     title: 'Portal de Clientes - ForgeWorks'
   },
   {
     path: 'encargos/:id',
+    canActivate: [authGuard],
     loadComponent: () => import('./pages/flow-runner/flow-runner.component').then(m => m.FlowRunnerComponent),
     title: 'Configurar encargo - ForgeWorks'
   },
@@ -53,7 +59,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/onboarding/onboarding').then(m => m.Onboarding),
     title: 'Registro de taller - ForgeWorks'
   },
-  { path: 'users', component: Users, title: 'Gestión de Usuarios' },
+  {
+    path: 'users',
+    component: Users,
+    canActivate: [authGuard, adminGuard],
+    title: 'Gestión de Usuarios'
+  },
 
-  { path: '**', redirectTo: 'recursos' }
+  { path: '**', redirectTo: 'login' }
 ];

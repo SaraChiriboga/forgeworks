@@ -130,11 +130,15 @@ export class AuthService {
   }
 
   isAdmin(): boolean {
-    return localStorage.getItem('user_role') === 'Admin';
+    return (localStorage.getItem('user_role') || '').toLowerCase() === 'admin';
   }
 
   isVendor(): boolean {
-    return localStorage.getItem('user_role') === 'Vendor';
+    return (localStorage.getItem('user_role') || '').toLowerCase() === 'vendor';
+  }
+
+  hasWorkshop(): boolean {
+    return Boolean(this.getUserProfile()?.workshop_id);
   }
 
   getUserRole(): string | null {
@@ -161,9 +165,10 @@ export class AuthService {
     return localStorage.getItem(this.tokenKey);
   }
 
-  // saber si el usuario está logueado, es decir, si hay un token guardado en el localStorage
+  // saber si el usuario está logueado, es decir, si hay un token no vacío guardado en el localStorage
   isLoggedIn(): boolean {
-    return this.getToken() !== null;
+    const token = this.getToken();
+    return Boolean(token && token.trim().length > 0);
   }
 
   // logout

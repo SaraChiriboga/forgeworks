@@ -7,10 +7,6 @@ class User < BaseModel
     Admin  = 1
     Staff  = 2
     Vendor = 3
-
-    def vendor?
-      admin? || vendor? || staff?
-    end
   end
 
   table do

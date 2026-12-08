@@ -1,5 +1,6 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -15,6 +16,18 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     });
   }
 
-  // que la peticion continúe su camino hacia el backend
-  return next(req);
+  // que la peticion continúe su camino hacia el backend; ante 401 cerrar sesión inválida
+  return next(req).pipe(
+    catchError((error: unknown) => {
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 401 &&
+        !req.url.includes('/sign_ins') &&
+        !req.url.includes('/sign_ups')
+      ) {
+        authService.logout();
+      }
+      return throwError(() => error);
+    })
+  );
 };

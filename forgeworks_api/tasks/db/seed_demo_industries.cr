@@ -7,7 +7,7 @@ class Db::SeedDemoIndustries < LuckyTask::Task
     # =========================================================================
     # TALLER 1: CARPINTERÍA — Taller Roble & Sierra
     # =========================================================================
-    workshop1 = WorkshopQuery.new.id_gov("1710034065").first? || SaveWorkshop.create!(
+    workshop1 = WorkshopQuery.new.name("Taller Roble & Sierra").first? || SaveWorkshop.create!(
       name: "Taller Roble & Sierra",
       id_gov: "1710034065",
       location: "Quito",
@@ -90,9 +90,9 @@ class Db::SeedDemoIndustries < LuckyTask::Task
           ],
         }.to_json)
       )
-      SaveRuleAction.create!(rule_id: r_carp.id, action_type: "ajustar_precio", params_json: JSON.parse({"amount_cents" => 4500, "reason" => "Trabajo artesanal en tablero extendido"}.to_json), sort_order: 0)
-      SaveRuleAction.create!(rule_id: r_carp.id, action_type: "agregar_dias", params_json: JSON.parse({"days" => 2, "reason" => "Curado extra de acabado manual"}.to_json), sort_order: 1)
-      SaveRuleAction.create!(rule_id: r_carp.id, action_type: "mostrar_aviso", params_json: JSON.parse({"message" => "El acabado manual en mesas de 2.5m o más requiere 2 días adicionales de curado."}.to_json), sort_order: 2)
+      SaveRuleAction.create!(rule_id: r_carp.id, action_type: "ajustar_precio", params_json: JSON.parse({"mode" => "fixed_cents", "amount" => 4500, "label" => "Trabajo artesanal en tablero extendido"}.to_json), sort_order: 0)
+      SaveRuleAction.create!(rule_id: r_carp.id, action_type: "agregar_tiempo", params_json: JSON.parse({"unit" => "days", "amount" => 2, "reason" => "Curado extra de acabado manual"}.to_json), sort_order: 1)
+      SaveRuleAction.create!(rule_id: r_carp.id, action_type: "aviso", params_json: JSON.parse({"severity" => "warning", "message" => "El acabado manual en mesas de 2.5m o más requiere 2 días adicionales de curado."}.to_json), sort_order: 2)
 
       SaveCostModel.create!(product_version_id: v1.id, components_json: JSON.parse(%({"fixed_cost_cents":2500,"labor_rate_cents_per_hour":1800,"indirect_cost_bp":500})), margin_min_bp: 1500, margin_target_bp: 3000, craft_premium_cents: 3000_i64, breakdown_visibility: "detailed")
       st1 = SaveProductionStage.create!(product_version_id: v1.id, capacity_resource_id: cap_carp.id, name: "Corte y dimensionado", hours_expr: "v.horas_taller * 0.4", wait_hours_expr: "0", sort_order: 0)
@@ -108,13 +108,14 @@ class Db::SeedDemoIndustries < LuckyTask::Task
       SaveGraphEdge.create!(product_version_id: v1.id, source_node_id: n2.id, target_node_id: n3.id, is_default: true)
       SaveGraphEdge.create!(product_version_id: v1.id, source_node_id: n3.id, target_node_id: n4.id, is_default: true)
       SaveGraphEdge.create!(product_version_id: v1.id, source_node_id: n4.id, target_node_id: n5.id, is_default: true)
-      VersionPublisher.publish(v1.id)
+      pub1 = VersionPublisher.publish(v1.id)
+      raise "No se pudo publicar MESA-COM-01: #{pub1.validation.errors.inspect}" unless pub1.published
     end
 
     # =========================================================================
     # TALLER 2: ARREGLOS FLORALES — Florería Petalia (insumos perecederos FEFO)
     # =========================================================================
-    workshop2 = WorkshopQuery.new.id_gov("1710034065001").first? || SaveWorkshop.create!(
+    workshop2 = WorkshopQuery.new.name("Florería Petalia").first? || SaveWorkshop.create!(
       name: "Florería Petalia",
       id_gov: "1710034065001",
       location: "Cuenca",
@@ -228,7 +229,8 @@ class Db::SeedDemoIndustries < LuckyTask::Task
       SaveGraphEdge.create!(product_version_id: vf1.id, source_node_id: nf3.id, target_node_id: nf4.id, is_default: true)
       SaveGraphEdge.create!(product_version_id: vf1.id, source_node_id: nf4.id, target_node_id: nf5.id, is_default: true)
       SaveGraphEdge.create!(product_version_id: vf1.id, source_node_id: nf5.id, target_node_id: nf6.id, is_default: true)
-      VersionPublisher.publish(vf1.id)
+      pub2 = VersionPublisher.publish(vf1.id)
+      raise "No se pudo publicar RAMO-AUT-01: #{pub2.validation.errors.inspect}" unless pub2.published
     end
 
     # =========================================================================
@@ -265,14 +267,22 @@ class Db::SeedDemoIndustries < LuckyTask::Task
     workshop_id : Int64?,
     encrypted_password : String,
   ) : User
-    UserQuery.new.email(email).first? || User::SaveOperation.create!(
-      email: email,
-      name: name,
-      last_name: last_name,
-      phone: phone,
-      role: role,
-      workshop_id: workshop_id,
-      encrypted_password: encrypted_password
-    )
+    if existing = UserQuery.new.email(email).first?
+      if existing.workshop_id != workshop_id || existing.role != role
+        AssignUserWorkshop.update!(existing, workshop_id: workshop_id, role: role)
+      else
+        existing
+      end
+    else
+      User::SaveOperation.create!(
+        email: email,
+        name: name,
+        last_name: last_name,
+        phone: phone,
+        role: role,
+        workshop_id: workshop_id,
+        encrypted_password: encrypted_password
+      )
+    end
   end
 end
