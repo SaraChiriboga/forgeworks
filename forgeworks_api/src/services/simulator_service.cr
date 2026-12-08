@@ -81,7 +81,8 @@ class SimulatorService
       if ov = resource_overrides[res.internal_name]?
         resource_avail[res.internal_name] = ov
       elsif res.capacidad?
-        resource_avail[res.internal_name] = res.capacity_per_week || 40.0
+        cap = res.capacity_per_week
+        resource_avail[res.internal_name] = (cap && cap > 0.0) ? cap : 40.0
       else
         stock = res.resource_lots.select { |lot| lot.active? && !lot.expired? }.sum { |lot| Math.max(0.0, lot.quantity) }
         resource_avail[res.internal_name] = stock
@@ -166,15 +167,15 @@ class SimulatorService
       when "bloquear_opcion"
         blocked_options << act.params_json
       when "exigir_decision"
-        if dk = act.params_json["decision"]?.try(&.as_s?)
+        if dk = p_str(act.params_json, "decision_key") || p_str(act.params_json, "decision")
           required_decisions << dk unless required_decisions.includes?(dk)
         end
       when "aviso"
-        if msg = act.params_json["mensaje"]?.try(&.as_s?)
+        if msg = p_str(act.params_json, "message") || p_str(act.params_json, "mensaje")
           warnings << msg
         end
       when "forzar_ruta"
-        if rt = act.params_json["ruta"]?.try(&.as_s?) || act.params_json["nodo"]?.try(&.as_s?)
+        if rt = p_str(act.params_json, "target_node_key") || p_str(act.params_json, "ruta") || p_str(act.params_json, "nodo")
           forced_routes << rt
         end
       end
@@ -214,6 +215,10 @@ class SimulatorService
       lead_time: lead_time,
       errors: errors
     )
+  end
+
+  private def self.p_str(json : JSON::Any, key : String) : String?
+    json[key]?.try(&.as_s?).try { |s| s.strip.empty? ? nil : s }
   end
 
   private def self.traverse_graph(

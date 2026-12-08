@@ -60,7 +60,15 @@ class LeadTimeService
       daily_cap = 8.0
       if cap_id = stage.capacity_resource_id
         if res = resources_by_id[cap_id]?
-          weekly = resource_overrides[res.internal_name]? || res.capacity_per_week || 40.0
+          ov = resource_overrides[res.internal_name]?
+          cap_from_res = res.capacity_per_week
+          weekly = if ov && ov > 0.0
+                     ov
+                   elsif cap_from_res && cap_from_res > 0.0
+                     cap_from_res
+                   else
+                     40.0
+                   end
           daily_cap = Math.max(0.5, weekly / 5.0)
         end
       end
@@ -87,7 +95,13 @@ class LeadTimeService
     triggered_actions.each do |act|
       next unless act.action_type == "agregar_tiempo"
       if p = act.params_json.as_h?
-        if d = p["dias"]?.try(&.as_f?) || p["dias"]?.try(&.as_i?)
+        unit = p["unit"]?.try(&.as_s?)
+        amount = p["amount"]?.try(&.as_f?) || p["amount"]?.try(&.as_i64?).try(&.to_f64)
+        if unit == "days" && amount
+          extra_days += amount
+        elsif unit == "hours" && amount
+          extra_days += amount / 8.0
+        elsif d = p["dias"]?.try(&.as_f?) || p["dias"]?.try(&.as_i?)
           extra_days += d.to_f64
         elsif h = p["horas"]?.try(&.as_f?) || p["horas"]?.try(&.as_i?)
           extra_days += h.to_f64 / 8.0

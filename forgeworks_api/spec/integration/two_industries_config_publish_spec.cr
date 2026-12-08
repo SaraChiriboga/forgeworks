@@ -131,8 +131,8 @@ describe "Configuración, Simulación y Publicación Inmutable (2 Rubros)" do
       is_active: true,
       condition_json: JSON.parse(%({"type": "comparison", "operator": "=", "left": {"type": "ref", "namespace": "d", "key": "acabado"}, "right": {"type": "literal", "value": "manual"}}))
     )
-    SaveRuleAction.create!(rule_id: rule_manual.id, action_type: "ajustar_precio", params_json: JSON.parse(%({"monto_cents": 5000})), sort_order: 0)
-    SaveRuleAction.create!(rule_id: rule_manual.id, action_type: "agregar_tiempo", params_json: JSON.parse(%({"dias": 2})), sort_order: 1)
+    SaveRuleAction.create!(rule_id: rule_manual.id, action_type: "ajustar_precio", params_json: JSON.parse(%({"mode": "fixed_cents", "amount": 5000, "label": "Acabado manual"})), sort_order: 0)
+    SaveRuleAction.create!(rule_id: rule_manual.id, action_type: "agregar_tiempo", params_json: JSON.parse(%({"unit": "days", "amount": 2, "label": "Tiempo manual"})), sort_order: 1)
 
     # Grafo completo: Inicio -> Paso Medidas -> Bifurcacion -> Cotizacion -> Produccion -> Fin
     n_inicio = SaveGraphNode.create!(product_version_id: v1.id, node_type: "inicio", title: "Inicio", pos_x: 50.0, pos_y: 100.0)

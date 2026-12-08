@@ -9,11 +9,12 @@ import {
   GraphDiagnosticsReport,
 } from '../../../../core/services/product-studio.service';
 import { ProductDecision } from '../../../../core/services/product.service';
+import { DropdownComponent, DropdownOption } from '../../../../shared/components/dropdown/dropdown.component';
 
 @Component({
   selector: 'app-graph-canvas-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DropdownComponent],
   template: `
     <div class="gc-wrap">
       <div class="gc-toolbar">
@@ -49,8 +50,8 @@ import { ProductDecision } from '../../../../core/services/product.service';
       }
 
       <div class="gc-body">
-        <div class="gc-canvas">
-          <svg class="gc-svg" width="100%" height="100%">
+        <div class="gc-canvas" (pointermove)="onCanvasPointerMove($event)" (pointerup)="onCanvasPointerUp()">
+          <svg class="gc-svg" [attr.width]="canvasWidth()" [attr.height]="canvasHeight()">
             @for (edge of edges(); track $index) {
               @if (getNodeCoords(edge.source_client_id || edge.source_node_id); as src) {
                 @if (getNodeCoords(edge.target_client_id || edge.target_node_id); as tgt) {
@@ -74,6 +75,7 @@ import { ProductDecision } from '../../../../core/services/product.service';
               [class.gc-node--err]="hasNodeError(node)"
               [style.left.px]="node.pos_x"
               [style.top.px]="node.pos_y"
+              (pointerdown)="onNodePointerDown($event, node)"
               (click)="selectNode(node)"
             >
               <span class="gc-node__type">{{ node.node_type }}</span>
@@ -111,7 +113,7 @@ import { ProductDecision } from '../../../../core/services/product.service';
                       [disabled]="!isDraft"
                       (change)="toggleDecision(node, dec.id)"
                     />
-                    <span>d.{{ dec.key }} — {{ dec.label }}</span>
+                    <span><code>d.{{ dec.key }}</code> — {{ dec.label }}</span>
                   </label>
                 }
               </div>
@@ -120,14 +122,12 @@ import { ProductDecision } from '../../../../core/services/product.service';
             @if (isDraft) {
               <div class="gc-edge-adder">
                 <h5>Conectar arista saliente</h5>
-                <select [(ngModel)]="edgeTargetId">
-                  <option value="">Seleccionar destino...</option>
-                  @for (other of nodes(); track other.client_id) {
-                    @if (other.client_id !== node.client_id) {
-                      <option [value]="other.client_id">{{ other.title }} ({{ other.node_type }})</option>
-                    }
-                  }
-                </select>
+                <app-dropdown
+                  [options]="targetNodeOptions(node)"
+                  [value]="edgeTargetId"
+                  placeholder="Seleccionar destino..."
+                  (selectionChange)="edgeTargetId = $event"
+                ></app-dropdown>
                 <input type="text" [(ngModel)]="edgeLabel" placeholder="Etiqueta (opcional)" />
                 <label class="gc-check">
                   <input type="checkbox" [(ngModel)]="edgeIsDefault" />
@@ -141,18 +141,20 @@ import { ProductDecision } from '../../../../core/services/product.service';
               <button type="button" class="gc-btn-del" (click)="removeSelectedNode()">Eliminar nodo</button>
             }
           } @else {
-            <p class="gc-empty">Selecciona un nodo en el lienzo para editar sus propiedades o conectar aristas.</p>
+            <p class="gc-empty">Selecciona o arrastra un nodo en el lienzo para editar sus propiedades o conectar aristas.</p>
           }
 
           <div class="gc-edges-list">
             <h5>Aristas ({{ edges().length }})</h5>
             @for (e of edges(); track $index; let i = $index) {
               <div class="gc-edge-item">
-                <span>{{ nodeTitle(e.source_client_id || e.source_node_id) }} → {{ nodeTitle(e.target_client_id || e.target_node_id) }}</span>
-                @if (e.is_default) { <span class="gc-badge">defecto</span> }
-                @if (isDraft) {
-                  <button type="button" class="gc-x" (click)="removeEdge(i)">✕</button>
-                }
+                <span class="gc-edge-text">{{ nodeTitle(e.source_client_id || e.source_node_id) }} → {{ nodeTitle(e.target_client_id || e.target_node_id) }}</span>
+                <div class="gc-edge-right">
+                  @if (e.is_default) { <span class="gc-badge">defecto</span> }
+                  @if (isDraft) {
+                    <button type="button" class="gc-x" (click)="removeEdge(i)" title="Eliminar arista">✕</button>
+                  }
+                </div>
               </div>
             }
           </div>
@@ -161,36 +163,43 @@ import { ProductDecision } from '../../../../core/services/product.service';
     </div>
   `,
   styles: [`
-    .gc-wrap { display: flex; flex-direction: column; gap: 0.85rem; }
+    :host { display: block; width: 100%; box-sizing: border-box; }
+    * { box-sizing: border-box; }
+    .gc-wrap { display: flex; flex-direction: column; gap: 0.85rem; width: 100%; }
     .gc-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
     .gc-toolbar__group { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-    .gc-btn { border: 1px solid #DCE3DF; background: #fff; color: #1F4032; border-radius: 8px; padding: 0.45rem 0.75rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .gc-btn { border: 1px solid #DCE3DF; background: #fff; color: #1F4032; border-radius: 8px; padding: 0.45rem 0.75rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .gc-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .gc-btn--primary { background: #1F4032; color: #fff; border-color: #1F4032; }
     .gc-diag-bar { display: flex; flex-wrap: wrap; gap: 0.45rem; }
     .gc-issue { padding: 0.35rem 0.65rem; border-radius: 6px; font-size: 0.78rem; background: #FFF5E6; color: #8A5300; border: 1px solid #F3D19E; }
     .gc-issue--err { background: #FDECE8; color: #A14827; border-color: #E8B5A5; }
     .gc-diag-ok { padding: 0.45rem 0.75rem; border-radius: 8px; background: #EAF4EE; color: #1F4032; font-size: 0.82rem; }
-    .gc-body { display: grid; grid-template-columns: 1fr 310px; gap: 1rem; min-height: 460px; }
-    .gc-canvas { position: relative; background: #FAFBF9; border: 1px solid #DCE3DF; border-radius: 12px; overflow: auto; min-height: 460px; }
-    .gc-svg { position: absolute; inset: 0; pointer-events: none; }
-    .gc-node { position: absolute; width: 160px; padding: 0.55rem 0.7rem; background: #fff; border: 2px solid #DCE3DF; border-radius: 10px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-    .gc-node--selected { border-color: #1F4032; }
+    .gc-body { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 1rem; min-height: 460px; width: 100%; }
+    @media (max-width: 980px) { .gc-body { grid-template-columns: minmax(0, 1fr); } }
+    .gc-canvas { position: relative; background: #FAFBF9; border: 1px solid #DCE3DF; border-radius: 12px; overflow: auto; min-height: 460px; min-width: 0; user-select: none; }
+    .gc-svg { position: absolute; top: 0; left: 0; pointer-events: none; }
+    .gc-node { position: absolute; width: 160px; padding: 0.55rem 0.7rem; background: #fff; border: 2px solid #DCE3DF; border-radius: 10px; cursor: grab; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .gc-node:active { cursor: grabbing; }
+    .gc-node--selected { border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.14); }
     .gc-node--err { border-color: #A14827; background: #FFF8F6; }
     .gc-node__type { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #5B6E65; }
-    .gc-node__title { font-size: 0.85rem; color: #1F4032; }
-    .gc-inspector { background: #fff; border: 1px solid #DCE3DF; border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+    .gc-node__title { font-size: 0.84rem; color: #1F4032; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gc-inspector { background: #fff; border: 1px solid #DCE3DF; border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; overflow: visible; }
     .gc-insp-title, h5 { margin: 0; color: #1F4032; font-size: 0.9rem; }
-    .gc-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; }
-    .gc-field input, .gc-edge-adder select, .gc-edge-adder input { padding: 0.45rem; border: 1px solid #DCE3DF; border-radius: 6px; font-size: 0.82rem; }
-    .gc-coords { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-    .gc-check { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; }
-    .gc-edge-adder { display: flex; flex-direction: column; gap: 0.45rem; padding-top: 0.5rem; border-top: 1px solid #EEF2F0; }
-    .gc-btn-del { background: transparent; border: 1px solid #E5B8A8; color: #A14827; border-radius: 6px; padding: 0.4rem; cursor: pointer; font-size: 0.8rem; }
-    .gc-edges-list { display: flex; flex-direction: column; gap: 0.35rem; padding-top: 0.5rem; border-top: 1px solid #EEF2F0; }
-    .gc-edge-item { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; padding: 0.3rem 0.45rem; background: #FAFBF9; border-radius: 6px; }
+    .gc-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; min-width: 0; }
+    .gc-field input, .gc-edge-adder input[type="text"] { width: 100%; height: 36px; padding: 0.45rem 0.6rem; border: 1.5px solid #DCE3DF; border-radius: 8px; font-size: 0.82rem; }
+    .gc-coords { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+    .gc-check { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; }
+    .gc-edge-adder { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.6rem; border-top: 1px solid #EEF2F0; }
+    .gc-btn-del { background: transparent; border: 1px solid #E5B8A8; color: #A14827; border-radius: 8px; padding: 0.45rem; cursor: pointer; font-size: 0.8rem; }
+    .gc-edges-list { display: flex; flex-direction: column; gap: 0.35rem; padding-top: 0.6rem; border-top: 1px solid #EEF2F0; }
+    .gc-edge-item { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; font-size: 0.78rem; padding: 0.35rem 0.5rem; background: #FAFBF9; border-radius: 6px; }
+    .gc-edge-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gc-edge-right { display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
     .gc-badge { font-size: 0.68rem; background: #EAF4EE; color: #1F4032; padding: 0.1rem 0.35rem; border-radius: 4px; }
     .gc-x { border: none; background: transparent; color: #A14827; cursor: pointer; }
-    .gc-empty { font-size: 0.82rem; color: #6E7F77; }
+    .gc-empty { font-size: 0.82rem; color: #6E7F77; margin: 0; }
   `],
 })
 export class GraphCanvasPanelComponent implements OnChanges {
@@ -210,10 +219,42 @@ export class GraphCanvasPanelComponent implements OnChanges {
   edgeLabel = '';
   edgeIsDefault = true;
 
+  private draggingNode: GraphNodeData | null = null;
+  private dragOffsetX = 0;
+  private dragOffsetY = 0;
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['versionId'] && this.versionId) {
       this.loadGraph();
     }
+  }
+
+  canvasWidth(): number {
+    const maxX = this.nodes().reduce((acc, n) => Math.max(acc, n.pos_x + 220), 820);
+    return maxX;
+  }
+
+  canvasHeight(): number {
+    const maxY = this.nodes().reduce((acc, n) => Math.max(acc, n.pos_y + 120), 460);
+    return maxY;
+  }
+
+  onNodePointerDown(event: PointerEvent, node: GraphNodeData): void {
+    this.selectNode(node);
+    if (!this.isDraft) return;
+    this.draggingNode = node;
+    this.dragOffsetX = event.clientX - node.pos_x;
+    this.dragOffsetY = event.clientY - node.pos_y;
+  }
+
+  onCanvasPointerMove(event: PointerEvent): void {
+    if (!this.draggingNode) return;
+    this.draggingNode.pos_x = Math.max(10, Math.round(event.clientX - this.dragOffsetX));
+    this.draggingNode.pos_y = Math.max(10, Math.round(event.clientY - this.dragOffsetY));
+  }
+
+  onCanvasPointerUp(): void {
+    this.draggingNode = null;
   }
 
   loadGraph(): void {
@@ -238,6 +279,15 @@ export class GraphCanvasPanelComponent implements OnChanges {
     this.selectedNodeId.set(node.client_id || null);
   }
 
+  targetNodeOptions(current: GraphNodeData): DropdownOption[] {
+    return this.nodes()
+      .filter((other) => other.client_id !== current.client_id)
+      .map((other) => ({
+        value: other.client_id || String(other.id),
+        label: `${other.title} (${other.node_type})`,
+      }));
+  }
+
   addNode(type: GraphNodeType): void {
     const count = this.nodes().length;
     const cid = `tmp_${Date.now()}_${count}`;
@@ -256,8 +306,8 @@ export class GraphCanvasPanelComponent implements OnChanges {
       decision_ids_json: [],
       stage_id: null,
       config_json: {},
-      pos_x: 40 + (count % 4) * 190,
-      pos_y: 40 + Math.floor(count / 4) * 110,
+      pos_x: 30 + (count % 4) * 185,
+      pos_y: 30 + Math.floor(count / 4) * 105,
     };
     this.nodes.update((list) => [...list, newNode]);
     this.selectedNodeId.set(cid);

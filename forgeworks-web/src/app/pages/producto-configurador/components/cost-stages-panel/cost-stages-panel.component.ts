@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges, inject, signal, computed } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductStudioService, CostModelData, ProductionStageData } from '../../../../core/services/product-studio.service';
@@ -13,7 +13,7 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
     <div class="cs-grid">
       <section class="cs-card">
         <div class="cs-card__head">
-          <div>
+          <div class="cs-card__head-text">
             <h3 class="cs-card__title">Modelo de Costos (Centavos Int64)</h3>
             <p class="cs-card__sub">Define márgenes en puntos base (100 bp = 1%), prima artesanal y redondeo.</p>
           </div>
@@ -62,49 +62,65 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
             <app-dropdown
               [options]="visibilityOptions"
               [value]="breakdownVisibility"
+              [disabled]="!isDraft"
               (selectionChange)="breakdownVisibility = $any($event)"
             ></app-dropdown>
           </div>
         </div>
 
         @if (statusMessage()) {
-          <div class="cs-alert">{{ statusMessage() }}</div>
+          <div class="cs-alert" [class.cs-alert--err]="statusError()">{{ statusMessage() }}</div>
         }
       </section>
 
       <section class="cs-card">
         <div class="cs-card__head">
-          <div>
+          <div class="cs-card__head-text">
             <h3 class="cs-card__title">Etapas de Producción y Plazos</h3>
-            <p class="cs-card__sub">Usa fórmulas con d.* o v.* (ej. v.horas_taller) y vincula un recurso de capacidad.</p>
+            <p class="cs-card__sub">Usa fórmulas con <code>d.*</code> o <code>v.*</code> (ej. <code>v.horas_taller</code>) y vincula un recurso de capacidad.</p>
           </div>
         </div>
 
         @if (isDraft) {
           <div class="cs-stage-form">
-            <input type="text" [(ngModel)]="newStageName" placeholder="Nombre etapa (ej. Corte y ensamble)" />
-            <input type="text" [(ngModel)]="newStageHours" placeholder="Horas (ej. v.horas_taller)" />
-            <input type="text" [(ngModel)]="newStageWait" placeholder="Espera h (ej. 24)" />
-            <app-dropdown
-              [options]="capacityOptions()"
-              [value]="newStageCapId"
-              (selectionChange)="newStageCapId = $event"
-              placeholder="Capacidad..."
-            ></app-dropdown>
-            <button type="button" class="cs-btn cs-btn--rust" (click)="addStage()" [disabled]="!newStageName.trim()">
-              + Agregar
-            </button>
+            <label class="cs-field cs-stage-form__wide">
+              <span>Nombre de la etapa</span>
+              <input type="text" [(ngModel)]="newStageName" placeholder="Ej. Corte, ensamble y acabado" />
+            </label>
+            <div class="cs-field cs-stage-form__wide">
+              <span>Recurso de capacidad</span>
+              <app-dropdown
+                [options]="capacityOptions"
+                [value]="newStageCapId"
+                placeholder="Seleccionar capacidad..."
+                (selectionChange)="newStageCapId = $event"
+              ></app-dropdown>
+            </div>
+            <label class="cs-field">
+              <span>Horas (fórmula)</span>
+              <input type="text" [(ngModel)]="newStageHours" placeholder="v.horas_taller" />
+            </label>
+            <label class="cs-field">
+              <span>Espera / secado (h)</span>
+              <input type="text" [(ngModel)]="newStageWait" placeholder="24" />
+            </label>
+            <div class="cs-stage-form__actions">
+              <button type="button" class="cs-btn cs-btn--rust" (click)="addStage()" [disabled]="!newStageName.trim()">
+                + Agregar etapa
+              </button>
+            </div>
           </div>
         }
 
         <div class="cs-stages-list">
           @for (st of stages(); track st.id) {
             <div class="cs-stage-row">
-              <div>
+              <div class="cs-stage-info">
                 <strong>{{ st.name }}</strong>
                 <div class="cs-stage-meta">
                   <span>Trabajo: <code>{{ st.hours_expr }}</code></span>
                   <span>Espera: <code>{{ st.wait_hours_expr }}h</code></span>
+                  <span>Capacidad: <strong>{{ capacityName(st.capacity_resource_id) }}</strong></span>
                 </div>
               </div>
               @if (isDraft) {
@@ -119,26 +135,35 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
     </div>
   `,
   styles: [`
-    .cs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-    @media (max-width: 1024px) { .cs-grid { grid-template-columns: 1fr; } }
-    .cs-card { background: #fff; border: 1px solid #DCE3DF; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
-    .cs-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+    :host { display: block; width: 100%; box-sizing: border-box; }
+    * { box-sizing: border-box; }
+    .cs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; width: 100%; }
+    @media (max-width: 1080px) { .cs-grid { grid-template-columns: minmax(0, 1fr); } }
+    .cs-card { background: #fff; border: 1px solid #DCE3DF; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; min-width: 0; overflow: visible; }
+    .cs-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
+    .cs-card__head-text { min-width: 0; flex: 1; }
     .cs-card__title { margin: 0; font-size: 1.05rem; color: #1F4032; }
     .cs-card__sub { margin: 0.2rem 0 0; font-size: 0.82rem; color: #5B6E65; }
-    .cs-form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; }
-    .cs-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; color: #2D4037; font-weight: 500; }
-    .cs-field input { padding: 0.5rem 0.65rem; border: 1px solid #DCE3DF; border-radius: 8px; font-size: 0.9rem; }
-    .cs-btn { border: none; border-radius: 8px; padding: 0.55rem 1rem; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+    .cs-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem; }
+    .cs-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; color: #2D4037; font-weight: 500; min-width: 0; }
+    .cs-field input { width: 100%; min-width: 0; height: 38px; padding: 0.45rem 0.65rem; border: 1.5px solid #DCE3DF; border-radius: 8px; font-size: 0.86rem; background: #fff; }
+    .cs-field input:focus { outline: none; border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.1); }
+    .cs-btn { border: none; border-radius: 8px; padding: 0.55rem 1rem; font-weight: 600; cursor: pointer; font-size: 0.84rem; white-space: nowrap; }
+    .cs-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .cs-btn--primary { background: #1F4032; color: #fff; }
     .cs-btn--rust { background: #A14827; color: #fff; }
-    .cs-alert { padding: 0.6rem 0.85rem; background: #EAF4EE; color: #1F4032; border-radius: 8px; font-size: 0.84rem; }
-    .cs-stage-form { display: grid; grid-template-columns: 1.4fr 1fr 0.7fr 1.2fr auto; gap: 0.5rem; align-items: center; }
-    .cs-stage-form input { padding: 0.5rem 0.6rem; border: 1px solid #DCE3DF; border-radius: 8px; font-size: 0.84rem; }
+    .cs-alert { padding: 0.6rem 0.85rem; background: #EAF4EE; color: #1F4032; border-radius: 8px; font-size: 0.82rem; }
+    .cs-alert--err { background: #FDECE8; color: #A14827; }
+    .cs-stage-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; padding: 0.9rem; background: #FAFBF9; border: 1px solid #E5EBE7; border-radius: 10px; }
+    .cs-stage-form__wide { grid-column: span 1; }
+    @media (max-width: 640px) { .cs-stage-form { grid-template-columns: minmax(0, 1fr); } }
+    .cs-stage-form__actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
     .cs-stages-list { display: flex; flex-direction: column; gap: 0.6rem; }
-    .cs-stage-row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; border: 1px solid #DCE3DF; border-radius: 10px; background: #FAFBF9; }
-    .cs-stage-meta { display: flex; gap: 1rem; font-size: 0.8rem; color: #5B6E65; margin-top: 0.25rem; }
-    .cs-btn-del { background: transparent; border: 1px solid #E5B8A8; color: #A14827; border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer; font-size: 0.78rem; }
-    .cs-empty { color: #6E7F77; font-size: 0.85rem; text-align: center; padding: 1.5rem 0; }
+    .cs-stage-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.75rem; border: 1px solid #DCE3DF; border-radius: 10px; background: #FAFBF9; flex-wrap: wrap; }
+    .cs-stage-info { min-width: 0; flex: 1; }
+    .cs-stage-meta { display: flex; flex-wrap: wrap; gap: 0.85rem; font-size: 0.78rem; color: #5B6E65; margin-top: 0.25rem; }
+    .cs-btn-del { background: transparent; border: 1px solid #E5B8A8; color: #A14827; border-radius: 6px; padding: 0.35rem 0.65rem; cursor: pointer; font-size: 0.78rem; flex-shrink: 0; }
+    .cs-empty { color: #6E7F77; font-size: 0.84rem; text-align: center; padding: 1.25rem 0; margin: 0; }
   `],
 })
 export class CostStagesPanelComponent implements OnChanges {
@@ -150,6 +175,7 @@ export class CostStagesPanelComponent implements OnChanges {
 
   savingCost = signal(false);
   statusMessage = signal('');
+  statusError = signal(false);
   stages = signal<ProductionStageData[]>([]);
 
   fixedDollars = 0;
@@ -173,17 +199,35 @@ export class CostStagesPanelComponent implements OnChanges {
     { value: 'detailed', label: 'Detallado' },
   ];
 
-  capacityOptions = computed<DropdownOption[]>(() => [
-    { value: '', label: 'Sin recurso asignado' },
-    ...this.resources
-      .filter((r) => r.resource_type === 'capacidad')
-      .map((r) => ({ value: String(r.id), label: `${r.name} (${r.capacity_per_week || 40}h/sem)` })),
-  ]);
+  capacityOptions: DropdownOption[] = [{ value: '', label: 'Sin recurso asignado (8h/día)' }];
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['resources']) {
+      this.rebuildCapacityOptions();
+    }
     if (changes['versionId'] && this.versionId) {
       this.loadAll();
     }
+  }
+
+  private rebuildCapacityOptions(): void {
+    this.capacityOptions = [
+      { value: '', label: 'Sin recurso asignado (8h/día)' },
+      ...(this.resources || [])
+        .filter((r) => r.resource_type === 'capacidad')
+        .map((r) => ({
+          value: String(r.id),
+          label: `${r.name} (${r.capacity_per_week && r.capacity_per_week > 0 ? r.capacity_per_week : 40}h/sem)`,
+        })),
+    ];
+  }
+
+  capacityName(resourceId: number | null): string {
+    if (!resourceId) return 'Por defecto (8h/día)';
+    const res = this.resources.find((r) => r.id === resourceId);
+    if (!res) return `Recurso #${resourceId}`;
+    const wk = res.capacity_per_week && res.capacity_per_week > 0 ? res.capacity_per_week : 40;
+    return `${res.name} (${wk}h/sem)`;
   }
 
   loadAll(): void {
@@ -207,6 +251,7 @@ export class CostStagesPanelComponent implements OnChanges {
   saveCostModel(): void {
     this.savingCost.set(true);
     this.statusMessage.set('');
+    this.statusError.set(false);
     const payload: Partial<CostModelData> = {
       components_json: {
         fixed_cost_cents: Math.round(this.fixedDollars * 100),
@@ -227,6 +272,7 @@ export class CostStagesPanelComponent implements OnChanges {
       },
       error: (err) => {
         this.savingCost.set(false);
+        this.statusError.set(true);
         this.statusMessage.set(err?.error?.error || 'Error al guardar modelo de costos.');
       },
     });

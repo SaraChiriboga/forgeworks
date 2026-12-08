@@ -40,14 +40,58 @@ class PublicationValidator
       errors << ValidationItem.new("error", "MISSING_COST_MODEL", "costos", "Debe configurar un Modelo de Costos antes de publicar.")
     end
 
-    # 2. Variables: validar ciclos
+    # 2. Variables, consumos y etapas: validar ciclos y referencias d.* / v.* existentes
+    decision_keys = decisions.map(&.key).to_set
+    variable_keys = variables.map(&.key).to_set
+
     if !variables.empty?
       vars_map = Hash(String, String).new
-      variables.each { |v| vars_map[v.key] = v.expression }
+      variables.each do |v|
+        vars_map[v.key] = v.expression
+        tokens = DependencyGraphResolver.extract_tokens(v.expression)
+        tokens.decisions.each do |dk|
+          unless decision_keys.includes?(dk)
+            errors << ValidationItem.new("error", "UNKNOWN_DECISION_REF", "variables", "Variable v.#{v.key} referencia a d.#{dk}, que no existe en Decisiones.")
+          end
+        end
+      end
       begin
         DependencyGraphResolver.resolve(vars_map)
       rescue ex : DependencyGraphResolver::Error
         errors << ValidationItem.new("error", "VARIABLE_CYCLE", "variables", "Error en variables derivadas: #{ex.message}")
+      end
+    end
+
+    consumptions = ProductResourceConsumptionQuery.new.product_version_id(version_id).preload_resource.results
+    consumptions.each do |c|
+      tokens = DependencyGraphResolver.extract_tokens(c.expression)
+      tokens.decisions.each do |dk|
+        unless decision_keys.includes?(dk)
+          errors << ValidationItem.new("error", "UNKNOWN_DECISION_REF", "variables", "Consumo de '#{c.resource.name}' referencia a d.#{dk}, que no existe.")
+        end
+      end
+      tokens.variables.each do |vk|
+        unless variable_keys.includes?(vk)
+          errors << ValidationItem.new("error", "UNKNOWN_VARIABLE_REF", "variables", "Consumo de '#{c.resource.name}' referencia a v.#{vk}, que no existe.")
+        end
+      end
+    end
+
+    stages = ProductionStageQuery.new.product_version_id(version_id).results
+    stages.each do |s|
+      [s.hours_expr, s.wait_hours_expr].each do |expr|
+        next if expr.strip.empty?
+        tokens = DependencyGraphResolver.extract_tokens(expr)
+        tokens.decisions.each do |dk|
+          unless decision_keys.includes?(dk)
+            errors << ValidationItem.new("error", "UNKNOWN_DECISION_REF", "costos", "Etapa '#{s.name}' referencia a d.#{dk}, que no existe.")
+          end
+        end
+        tokens.variables.each do |vk|
+          unless variable_keys.includes?(vk)
+            errors << ValidationItem.new("error", "UNKNOWN_VARIABLE_REF", "costos", "Etapa '#{s.name}' referencia a v.#{vk}, que no existe.")
+          end
+        end
       end
     end
 

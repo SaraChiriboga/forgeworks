@@ -110,17 +110,30 @@ class CostService
     triggered_actions.each do |act|
       next unless act.action_type == "ajustar_precio"
       if p = act.params_json.as_h?
-        if cents = p["monto_cents"]?.try(&.as_i64?)
+        act_label = p["label"]?.try(&.as_s?).presence || act.rule_name
+        mode = p["mode"]?.try(&.as_s?)
+        if mode == "fixed_cents"
+          if amt = p["amount"]?.try(&.as_i64?) || p["amount"]?.try(&.as_f?).try(&.round.to_i64)
+            adjustments_cents += amt
+            desglose << BreakdownItem.new("regla", "Ajuste (#{act_label})", amt)
+          end
+        elsif mode == "percent_bp"
+          if bp = p["amount"]?.try(&.as_i?) || p["amount"]?.try(&.as_i64?).try(&.to_i32)
+            delta = apply_bp(objetivo_raw, bp)
+            adjustments_cents += delta
+            desglose << BreakdownItem.new("regla", "Ajuste #{bp / 100.0}% (#{act_label})", delta)
+          end
+        elsif cents = p["monto_cents"]?.try(&.as_i64?)
           adjustments_cents += cents
-          desglose << BreakdownItem.new("regla", "Ajuste (#{act.rule_name})", cents)
+          desglose << BreakdownItem.new("regla", "Ajuste (#{act_label})", cents)
         elsif pct = p["porcentaje"]?.try(&.as_f?) || p["porcentaje"]?.try(&.as_i?)
           delta = apply_bp(objetivo_raw, (pct.to_f64 * 100.0).round.to_i32)
           adjustments_cents += delta
-          desglose << BreakdownItem.new("regla", "Ajuste #{pct}% (#{act.rule_name})", delta)
+          desglose << BreakdownItem.new("regla", "Ajuste #{pct}% (#{act_label})", delta)
         elsif monto = p["monto"]?.try(&.as_f?) || p["monto"]?.try(&.as_i?)
           cents_val = (monto.to_f64 * 100.0).round.to_i64
           adjustments_cents += cents_val
-          desglose << BreakdownItem.new("regla", "Ajuste (#{act.rule_name})", cents_val)
+          desglose << BreakdownItem.new("regla", "Ajuste (#{act_label})", cents_val)
         end
       end
     end
