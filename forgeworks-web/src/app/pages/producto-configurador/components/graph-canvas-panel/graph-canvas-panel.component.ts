@@ -2,12 +2,12 @@ import { Component, Input, OnChanges, SimpleChanges, inject, signal } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  Sprint4Service,
+  ProductStudioService,
   GraphNodeData,
   GraphEdgeData,
   GraphNodeType,
   GraphDiagnosticsReport,
-} from '../../../../core/services/sprint4.service';
+} from '../../../../core/services/product-studio.service';
 import { ProductDecision } from '../../../../core/services/product.service';
 
 @Component({
@@ -198,7 +198,7 @@ export class GraphCanvasPanelComponent implements OnChanges {
   @Input() isDraft = true;
   @Input() decisions: ProductDecision[] = [];
 
-  private s4 = inject(Sprint4Service);
+  private studio = inject(ProductStudioService);
 
   nodes = signal<GraphNodeData[]>([]);
   edges = signal<GraphEdgeData[]>([]);
@@ -217,7 +217,7 @@ export class GraphCanvasPanelComponent implements OnChanges {
   }
 
   loadGraph(): void {
-    this.s4.getGraph(this.versionId).subscribe(({ nodes, edges, diagnostics }) => {
+    this.studio.getGraph(this.versionId).subscribe(({ nodes, edges, diagnostics }) => {
       const mappedNodes = nodes.map((n) => ({ ...n, client_id: String(n.id) }));
       const mappedEdges = edges.map((e) => ({
         ...e,
@@ -303,7 +303,7 @@ export class GraphCanvasPanelComponent implements OnChanges {
 
   saveGraph(): void {
     this.saving.set(true);
-    this.s4.saveGraph(this.versionId, this.nodes(), this.edges()).subscribe({
+    this.studio.saveGraph(this.versionId, this.nodes(), this.edges()).subscribe({
       next: ({ nodes, edges, diagnostics }) => {
         this.nodes.set(nodes.map((n) => ({ ...n, client_id: String(n.id) })));
         this.edges.set(edges.map((e) => ({ ...e, source_client_id: String(e.source_node_id), target_client_id: String(e.target_node_id) })));

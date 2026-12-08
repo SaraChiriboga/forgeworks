@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-describe "Sprint 4 — Costos, Grafo, Probador y Publicación Inmutable (2 Rubros)" do
+describe "Configuración, Simulación y Publicación Inmutable (2 Rubros)" do
   it "calcula costos en Int64, plazos, diagnósticos BFS, simulación, barrido, publicación SHA-256 y clonación en Carpintería (Mesa de comedor) y Flores (Ramo)" do
     # 1. Crear usuario y Taller 1 (Carpintería)
     user = UserFactory.create &.email("carpintero_s4@forgeworks.test")

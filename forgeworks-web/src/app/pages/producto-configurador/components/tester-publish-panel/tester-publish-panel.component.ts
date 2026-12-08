@@ -2,12 +2,12 @@ import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, injec
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  Sprint4Service,
+  ProductStudioService,
   SimulationResult,
   SweepReport,
   ValidationReport,
   PublishResult,
-} from '../../../../core/services/sprint4.service';
+} from '../../../../core/services/product-studio.service';
 import { ProductDecision } from '../../../../core/services/product.service';
 import { Resource } from '../../../../core/services/inventory.service';
 
@@ -221,7 +221,7 @@ export class TesterPublishPanelComponent implements OnChanges {
   @Output() goToTab = new EventEmitter<string>();
   @Output() versionChanged = new EventEmitter<void>();
 
-  private s4 = inject(Sprint4Service);
+  private studio = inject(ProductStudioService);
 
   simInputs: Record<string, unknown> = {};
   resourceOverrides: Record<string, number | null> = {};
@@ -265,7 +265,7 @@ export class TesterPublishPanelComponent implements OnChanges {
 
   runSimulation(): void {
     this.running.set(true);
-    this.s4.simulate(this.versionId, this.simInputs, this.cleanOverrides()).subscribe({
+    this.studio.simulate(this.versionId, this.simInputs, this.cleanOverrides()).subscribe({
       next: (res) => {
         this.simResult.set(res);
         this.running.set(false);
@@ -276,7 +276,7 @@ export class TesterPublishPanelComponent implements OnChanges {
 
   runSweep(): void {
     this.sweeping.set(true);
-    this.s4.sweep(this.versionId, this.simInputs, this.cleanOverrides()).subscribe({
+    this.studio.sweep(this.versionId, this.simInputs, this.cleanOverrides()).subscribe({
       next: (rep) => {
         this.sweepReport.set(rep);
         this.sweeping.set(false);
@@ -286,12 +286,12 @@ export class TesterPublishPanelComponent implements OnChanges {
   }
 
   runValidation(): void {
-    this.s4.validateVersion(this.versionId).subscribe((rep) => this.validation.set(rep));
+    this.studio.validateVersion(this.versionId).subscribe((rep) => this.validation.set(rep));
   }
 
   publish(): void {
     this.publishing.set(true);
-    this.s4.publishVersion(this.versionId).subscribe({
+    this.studio.publishVersion(this.versionId).subscribe({
       next: (res) => {
         this.publishResult.set(res);
         this.publishing.set(false);
@@ -309,7 +309,7 @@ export class TesterPublishPanelComponent implements OnChanges {
   }
 
   cloneToNewDraft(): void {
-    this.s4.cloneVersion(this.productId, this.versionId).subscribe(() => {
+    this.studio.cloneVersion(this.productId, this.versionId).subscribe(() => {
       this.versionChanged.emit();
     });
   }

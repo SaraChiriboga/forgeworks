@@ -1,7 +1,7 @@
 import { Component, Input, OnChanges, SimpleChanges, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Sprint4Service, CostModelData, ProductionStageData } from '../../../../core/services/sprint4.service';
+import { ProductStudioService, CostModelData, ProductionStageData } from '../../../../core/services/product-studio.service';
 import { Resource } from '../../../../core/services/inventory.service';
 import { DropdownComponent, DropdownOption } from '../../../../shared/components/dropdown/dropdown.component';
 
@@ -146,7 +146,7 @@ export class CostStagesPanelComponent implements OnChanges {
   @Input() isDraft = true;
   @Input() resources: Resource[] = [];
 
-  private s4 = inject(Sprint4Service);
+  private studio = inject(ProductStudioService);
 
   savingCost = signal(false);
   statusMessage = signal('');
@@ -187,7 +187,7 @@ export class CostStagesPanelComponent implements OnChanges {
   }
 
   loadAll(): void {
-    this.s4.getCostModel(this.versionId).subscribe(({ cost_model }) => {
+    this.studio.getCostModel(this.versionId).subscribe(({ cost_model }) => {
       this.fixedDollars = (cost_model.components_json?.fixed_cost_cents || 0) / 100;
       this.laborRateDollars = (cost_model.components_json?.labor_rate_cents_per_hour || 0) / 100;
       this.indirectPct = (cost_model.components_json?.indirect_cost_bp || 0) / 100;
@@ -199,7 +199,7 @@ export class CostStagesPanelComponent implements OnChanges {
       this.breakdownVisibility = cost_model.breakdown_visibility || 'summary';
     });
 
-    this.s4.getStages(this.versionId).subscribe(({ production_stages }) => {
+    this.studio.getStages(this.versionId).subscribe(({ production_stages }) => {
       this.stages.set(production_stages);
     });
   }
@@ -220,7 +220,7 @@ export class CostStagesPanelComponent implements OnChanges {
       rounding_step_cents: Math.max(1, Math.round(this.roundingDollars * 100)),
       breakdown_visibility: this.breakdownVisibility,
     };
-    this.s4.saveCostModel(this.versionId, payload).subscribe({
+    this.studio.saveCostModel(this.versionId, payload).subscribe({
       next: () => {
         this.savingCost.set(false);
         this.statusMessage.set('Modelo de costos guardado correctamente.');
@@ -234,7 +234,7 @@ export class CostStagesPanelComponent implements OnChanges {
 
   addStage(): void {
     if (!this.newStageName.trim()) return;
-    this.s4.createStage(this.versionId, {
+    this.studio.createStage(this.versionId, {
       name: this.newStageName.trim(),
       hours_expr: this.newStageHours.trim() || '1',
       wait_hours_expr: this.newStageWait.trim() || '0',
@@ -246,7 +246,7 @@ export class CostStagesPanelComponent implements OnChanges {
   }
 
   deleteStage(id: number): void {
-    this.s4.deleteStage(id).subscribe(() => {
+    this.studio.deleteStage(id).subscribe(() => {
       this.stages.update((list) => list.filter((s) => s.id !== id));
     });
   }

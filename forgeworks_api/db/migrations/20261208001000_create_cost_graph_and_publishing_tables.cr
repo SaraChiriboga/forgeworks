@@ -1,4 +1,4 @@
-class CreateSprint4Tables::V20261208001000 < Avram::Migrator::Migration::V1
+class CreateCostGraphAndPublishingTables::V20261208001000 < Avram::Migrator::Migration::V1
   def migrate
     create table_for(CostModel) do
       primary_key id : Int64

@@ -170,7 +170,7 @@ export interface TestCaseData {
 }
 
 @Injectable({ providedIn: 'root' })
-export class Sprint4Service {
+export class ProductStudioService {
   private http = inject(HttpClient);
   private apiUrl = environment.apiUrl;
 
