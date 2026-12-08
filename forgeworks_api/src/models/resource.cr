@@ -16,6 +16,7 @@ class Resource < BaseModel
     belongs_to workshop : Workshop
     has_many resource_lots : ResourceLot
     has_many resource_substitutes : ResourceSubstitute
+    has_many reservations : Reservation
   end
 
   def consumible? : Bool

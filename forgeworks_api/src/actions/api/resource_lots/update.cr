@@ -7,6 +7,7 @@ class Api::ResourceLots::Update < ApiAction
     if lot && ResourceQuery.new.id(lot.resource_id).workshop_id(current_workshop.id).first?
       SaveResourceLot.update(lot, params) do |operation, updated_lot|
         if updated_lot
+          ReroutingService.recalculate_for_resource(updated_lot.resource_id, "lote_actualizado")
           json ResourceLotSerializer.new(updated_lot)
         else
           json({ message: "error de validacion al actualizar lote", errors: operation.errors }, status: 422)

@@ -239,4 +239,117 @@ export class FlowService {
       headers: this.headers()
     });
   }
+
+  respondQuote(
+    instanceId: number,
+    response: 'accept' | 'adjust' | 'reject',
+    reason?: string
+  ): Observable<RenderableStep> {
+    const body: Record<string, unknown> = { response };
+    if (reason) body['reason'] = reason;
+    return this.http.post<RenderableStep>(
+      `${this.apiUrl}/flows/${instanceId}/quote/respond`,
+      body,
+      { headers: this.headers() }
+    );
+  }
+
+  listWorkshopInstances(filters?: { status?: string; product_id?: number }): Observable<{ instances: WorkshopInstanceSummary[] }> {
+    let params = new HttpParams();
+    if (filters?.status) params = params.set('status', filters.status);
+    if (filters?.product_id) params = params.set('product_id', String(filters.product_id));
+    return this.http.get<{ instances: WorkshopInstanceSummary[] }>(`${this.apiUrl}/instances`, {
+      headers: this.headers(),
+      params
+    });
+  }
+
+  getInstanceDetail(instanceId: number): Observable<InstanceDetail> {
+    return this.http.get<InstanceDetail>(`${this.apiUrl}/instances/${instanceId}`, {
+      headers: this.headers()
+    });
+  }
+
+  recordProductionEvent(
+    instanceId: number,
+    payload: { stage_name: string; stage_status: 'en_progreso' | 'completada'; notes?: string }
+  ): Observable<{ event: FlowEventRecord; instance_status: string }> {
+    return this.http.post<{ event: FlowEventRecord; instance_status: string }>(
+      `${this.apiUrl}/instances/${instanceId}/production_events`,
+      payload,
+      { headers: this.headers() }
+    );
+  }
+}
+
+export interface WorkshopInstanceSummary {
+  id: number;
+  status: string;
+  current_node_id: number | null;
+  estimated_price_cents: number;
+  estimated_days: number;
+  product_id: number;
+  product_name: string;
+  version_number: number;
+  client_id: number;
+  client_name: string;
+  client_email: string;
+  quote_status: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InstanceProductionStage {
+  name: string;
+  position: number;
+  wait_hours_expr: string;
+  status: 'pendiente' | 'en_progreso' | 'completada' | string;
+  notes: string | null;
+  updated_at: string | null;
+}
+
+export interface InstanceReservationRecord {
+  id: number;
+  resource_id: number;
+  resource_name: string;
+  lot_id: number | null;
+  quantity: number;
+  status: string;
+}
+
+export interface InstanceQuoteRecord {
+  id: number;
+  total_cost_cents: number;
+  floor_cents: number;
+  target_cents: number;
+  range_low_cents: number;
+  range_high_cents: number;
+  final_price_cents: number;
+  breakdown_json: Record<string, unknown>;
+  lead_time_days: number;
+  response_status: string;
+  rejection_reason: string | null;
+  responded_at: string | null;
+}
+
+export interface InstanceDetail {
+  id: number;
+  status: string;
+  current_node_id: number | null;
+  estimated_price_cents: number;
+  estimated_days: number;
+  context_json: Record<string, unknown>;
+  completed_steps_json: unknown[];
+  workshop_id: number;
+  workshop_name: string;
+  product_id: number;
+  product_name: string;
+  version_number: number;
+  client: { id: number; name: string; email: string };
+  quote: InstanceQuoteRecord | null;
+  reservations: InstanceReservationRecord[];
+  production_stages: InstanceProductionStage[];
+  events: FlowEventRecord[];
+  created_at: string;
+  updated_at: string;
 }

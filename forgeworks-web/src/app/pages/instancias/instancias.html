@@ -1,319 +1,377 @@
-<div class="flex flex-1 h-full w-full overflow-hidden select-none">
-  <div class="flex-1 flex flex-col h-full overflow-hidden">
-    <!-- 3. CONTENEDOR DE CONTROL Y FILTROS MINIMALISTA -->
-    <div class="px-6 pt-4 pb-2.5 shrink-0 space-y-2">
-      <div class="flex items-center justify-between">
-        <div>
-          <h1 class="text-lg font-bold text-forge-black tracking-tight leading-tight">Instancias y Encargos</h1>
-          <p class="text-xs text-zinc-500 font-normal">Seguimiento en caliente (SSE), reserva de recursos y estado del grafo</p>
+<div class="in">
+  <div class="in__main">
+    <!-- 1. BARRA DE CONTROL Y FILTROS (mismo diseño exacto que Productos y Recursos) -->
+    <div class="in__toolbar">
+      <div class="in__toolbar-top">
+        <div class="in__toolbar-text">
+          <h1 class="in__toolbar-title">Instancias y encargos</h1>
+          <p class="in__toolbar-subtitle">Seguimiento de producción en vivo, reservas firmes y trazabilidad del motor</p>
         </div>
 
-        <div class="flex items-center gap-2.5">
-          <div class="relative flex items-center">
-            <svg class="w-3.5 h-3.5 absolute left-2.5 text-zinc-400 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div class="in__toolbar-actions">
+          <div class="in__toolbar-search">
+            <svg class="in__toolbar-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <path d="m21 21-4.3-4.3"></path>
             </svg>
             <input
-              type="text"
+              type="search"
               [ngModel]="searchTerm()"
               (ngModelChange)="searchTerm.set($event)"
-              placeholder="Buscar encargo o cliente..."
-              class="w-64 h-8 pl-8 pr-2.5 text-xs bg-white border custom-border rounded text-forge-black placeholder:text-zinc-400 focus:outline-none focus:border-jungle-green font-sans"
+              placeholder="Buscar encargo, cliente o producto..."
+              aria-label="Buscar encargo, cliente o producto"
+              class="in__toolbar-search-input"
             />
           </div>
 
-          <button
-            (click)="openNewInstanceModal()"
-            class="h-8 px-3 rounded bg-[#C85A27] hover:bg-[#a23f0a] text-white text-xs font-semibold tracking-wide flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-          >
-            <span class="text-sm leading-none font-bold">+</span>
-            <span>Nuevo encargo</span>
+          <button type="button" (click)="loadInstances()" class="in__toolbar-btn-refresh" [disabled]="loadingList()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>{{ loadingList() ? 'Actualizando...' : 'Actualizar' }}</span>
           </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 pt-0.5">
-        <button
-          (click)="setTab('todos')"
-          class="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer"
-          [class.bg-jungle-green]="selectedTab() === 'todos'"
-          [class.text-white]="selectedTab() === 'todos'"
-          [class.shadow-2xs]="selectedTab() === 'todos'"
-          [class.border]="selectedTab() !== 'todos'"
-          [class.custom-border]="selectedTab() !== 'todos'"
-          [class.bg-white]="selectedTab() !== 'todos'"
-          [class.text-zinc-600]="selectedTab() !== 'todos'"
-        >
-          Todos ({{ instances().length }})
-        </button>
-        <button
-          (click)="setTab('cotización')"
-          class="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer"
-          [class.bg-jungle-green]="selectedTab() === 'cotización'"
-          [class.text-white]="selectedTab() === 'cotización'"
-          [class.shadow-2xs]="selectedTab() === 'cotización'"
-          [class.border]="selectedTab() !== 'cotización'"
-          [class.custom-border]="selectedTab() !== 'cotización'"
-          [class.bg-white]="selectedTab() !== 'cotización'"
-          [class.text-zinc-600]="selectedTab() !== 'cotización'"
-        >
-          En Cotización
-        </button>
-        <button
-          (click)="setTab('producción')"
-          class="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer"
-          [class.bg-jungle-green]="selectedTab() === 'producción'"
-          [class.text-white]="selectedTab() === 'producción'"
-          [class.shadow-2xs]="selectedTab() === 'producción'"
-          [class.border]="selectedTab() !== 'producción'"
-          [class.custom-border]="selectedTab() !== 'producción'"
-          [class.bg-white]="selectedTab() !== 'producción'"
-          [class.text-zinc-600]="selectedTab() !== 'producción'"
-        >
-          En Producción
-        </button>
-        <button
-          (click)="setTab('completados')"
-          class="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer"
-          [class.bg-jungle-green]="selectedTab() === 'completados'"
-          [class.text-white]="selectedTab() === 'completados'"
-          [class.shadow-2xs]="selectedTab() === 'completados'"
-          [class.border]="selectedTab() !== 'completados'"
-          [class.custom-border]="selectedTab() !== 'completados'"
-          [class.bg-white]="selectedTab() !== 'completados'"
-          [class.text-zinc-600]="selectedTab() !== 'completados'"
-        >
-          Completados
-        </button>
-      </div>
-    </div>
-
-<!-- CONTENIDO PRINCIPAL: TABLA (~62%) Y FICHA TÉCNICA (~38%) -->
-<main class="flex-1 px-10 pb-7 flex gap-6 min-h-0 overflow-hidden">
-  <section class="w-[62%] bg-white rounded-lg border custom-border shadow-sm flex flex-col overflow-hidden">
-    <div class="overflow-y-auto flex-1">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="border-b custom-border bg-[#F9FAF9] text-xs font-semibold text-concrete-gray uppercase tracking-wider sticky top-0 z-10">
-            <th class="py-3.5 px-6">Encargo</th>
-            <th class="py-3.5 px-4">Cliente</th>
-            <th class="py-3.5 px-4">Producto</th>
-            <th class="py-3.5 px-4 text-right">Cotización</th>
-            <th class="py-3.5 px-4 text-center">SSE</th>
-            <th class="py-3.5 px-6 text-right">Estado</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y custom-border text-sm">
-          @for (inst of filteredInstances(); track inst.id) {
-            @let isSelected = selectedInstance().id === inst.id;
-            <tr
-              (click)="selectInstance(inst)"
-              [class]="isSelected ? 'bg-emerald-50/50 hover:bg-emerald-50/70 border-l-[3px] border-l-jungle-green transition-colors cursor-pointer' : 'hover:bg-zinc-50/80 transition-colors cursor-pointer group'"
-            >
-              <td class="py-3 px-6" [class.font-semibold]="isSelected" [class.text-jungle-green]="isSelected" [class.text-forge-black]="!isSelected">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-2 h-2 rounded-full" [class.bg-jungle-green]="isSelected" [class.bg-zinc-300]="!isSelected"></span>
-                  <span class="font-mono text-sm font-semibold">{{ inst.code }}</span>
-                </div>
-              </td>
-              <td class="py-3 px-4 font-medium text-forge-black">{{ inst.client }}</td>
-              <td class="py-3 px-4 text-zinc-600 text-xs font-sans">{{ inst.product }}</td>
-              <td class="py-3 px-4 font-mono tabular-nums text-right text-sm font-semibold text-forge-black">
-                {{ formatCurrency(inst.quote_cents) }}
-              </td>
-              <td class="py-3 px-4 text-center">
-                @if (inst.sse_connected) {
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    SSE
-                  </span>
-                } @else {
-                  <span class="text-[10px] font-mono text-zinc-400">Offline</span>
-                }
-              </td>
-              <td class="py-3 px-6 text-right">
-                <span
-                  class="inline-flex items-center justify-end gap-1.5 text-xs font-mono font-medium"
-                  [class.text-emerald-800]="inst.status === 'Producción'"
-                  [class.text-industrial-rust]="inst.status === 'Cotización'"
-                  [class.text-zinc-600]="inst.status === 'Completado'"
-                >
-                  <span
-                    class="w-2 h-2 rounded-full"
-                    [class.bg-emerald-500]="inst.status === 'Producción'"
-                    [class.bg-industrial-rust]="inst.status === 'Cotización'"
-                    [class.bg-zinc-400]="inst.status === 'Completado'"
-                  ></span>
-                  {{ inst.status }}
-                </span>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <div class="h-10 px-5 border-t custom-border bg-zinc-50 flex items-center justify-between text-xs font-mono text-concrete-gray shrink-0">
-      <div>Mostrando {{ filteredInstances().length }} encargos activos</div>
-      <div class="flex items-center gap-2.5"><span class="w-1 h-1 rounded-full bg-zinc-300"></span></div>
-    </div>
-  </section>
-
-  <section class="w-[38%] bg-white rounded-lg border custom-border shadow-sm flex flex-col overflow-hidden">
-    @if (selectedInstance(); as inst) {
-      <div class="p-5 border-b custom-border bg-[#FAFBFA] shrink-0">
-        <div class="flex items-center justify-between mb-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono uppercase tracking-wider font-semibold text-concrete-gray">Ficha de Encargo</span>
-            <span class="text-zinc-300">•</span>
-            <span class="text-xs font-mono text-zinc-600 font-medium">#{{ inst.code }}</span>
-          </div>
-          @if (inst.sse_connected) {
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-mono font-medium bg-jungle-green text-white">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              En vivo SSE
-            </span>
-          }
-        </div>
-
-        <div class="flex items-end justify-between">
-          <div class="space-y-0.5">
-            <h2 class="text-xl font-bold text-forge-black tracking-tight font-sans">{{ inst.client }}</h2>
-            <div class="text-xs text-concrete-gray font-mono">{{ inst.product }}</div>
-          </div>
-          <div class="text-right">
-            <div class="text-[11px] font-mono text-concrete-gray uppercase font-semibold">Cotización Final</div>
-            <div class="text-2xl font-bold font-mono text-jungle-green tabular-nums leading-none mt-1">
-              {{ formatCurrency(inst.quote_cents) }}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex-1 overflow-y-auto divide-y custom-border p-5 space-y-5">
-        <div class="space-y-3 pt-0.5">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path>
-              </svg>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-forge-black font-sans">Paso Actual del Grafo</h3>
-            </div>
-            <span class="text-xs font-mono text-concrete-gray font-medium">Paso {{ inst.completed_steps }}/{{ inst.total_steps }}</span>
-          </div>
-
-          <div class="p-3.5 rounded border custom-border bg-zinc-50 space-y-2">
-            <div class="font-semibold text-sm text-forge-black">{{ inst.current_step }}</div>
-            <div class="w-full bg-zinc-200 rounded-full h-1.5 overflow-hidden">
-              <div class="bg-jungle-green h-1.5 rounded-full" [style.width.%]="(inst.completed_steps / inst.total_steps) * 100"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="pt-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round"></path>
-              </svg>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-forge-black font-sans">Recursos Bloqueados</h3>
-            </div>
-            <span class="text-xs font-mono text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-              {{ inst.resources_status }}
-            </span>
-          </div>
-
-          <div class="space-y-2">
-            @for (rec of inst.reserved_resources; track rec.name) {
-              <div class="p-3 rounded border custom-border bg-white flex items-center justify-between text-xs font-mono shadow-xs">
-                <div>
-                  <span class="font-bold text-forge-black">{{ rec.name }}</span>
-                  <span class="text-zinc-500 block text-[11px]">{{ rec.lot }}</span>
-                </div>
-                <span class="font-bold text-jungle-green">{{ rec.quantity }}</span>
-              </div>
-            }
-          </div>
-        </div>
-
-        <div class="pt-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path>
-              </svg>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-forge-black font-sans">Historial de Eventos (Inmutable)</h3>
-            </div>
-            <span class="text-xs font-mono text-concrete-gray font-medium">{{ inst.events.length }} eventos</span>
-          </div>
-
-          <div class="space-y-2 font-mono text-xs">
-            @for (ev of inst.events; track ev.time) {
-              <div class="p-2.5 rounded bg-zinc-50 border custom-border flex items-start gap-2.5">
-                <span class="text-zinc-500 font-semibold shrink-0">{{ ev.time }}</span>
-                <span class="text-zinc-800">{{ ev.text }}</span>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
-    }
-  </section>
-</main>
-</div>
-</div>
-
-<!-- MODAL: NUEVO ENCARGO -->
-@if (showNewInstanceModal()) {
-  <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-    <div class="bg-white rounded-xl shadow-2xl border custom-border max-w-md w-full overflow-hidden">
-      <div class="p-5 border-b custom-border bg-zinc-50 flex items-center justify-between">
-        <h3 class="text-base font-bold text-forge-black font-sans">Iniciar Nuevo Encargo</h3>
-        <button (click)="showNewInstanceModal.set(false)" class="text-zinc-400 hover:text-zinc-700 font-mono text-lg cursor-pointer">✕</button>
-      </div>
-
-      <div class="p-6 space-y-4">
-        <div>
-          <label class="block text-xs font-semibold uppercase font-mono text-concrete-gray mb-1">Nombre del cliente</label>
-          <input
-            type="text"
-            [ngModel]="newClientName()"
-            (ngModelChange)="newClientName.set($event)"
-            placeholder="Ej: Sofía Mendoza..."
-            class="w-full h-10 px-3 border custom-border rounded text-sm text-forge-black focus:outline-none focus:border-jungle-green"
-          />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold uppercase font-mono text-concrete-gray mb-1">Producto a encargar</label>
-          <select
-            [ngModel]="newProductSelected()"
-            (ngModelChange)="newProductSelected.set($event)"
-            class="w-full h-10 px-3 border custom-border rounded text-sm text-forge-black focus:outline-none focus:border-jungle-green"
+      <!-- FILA DE PESTAÑAS DE ESTADO Y FILTRO DE PRODUCTO -->
+      <div class="in__toolbar-filters">
+        <div class="in__toolbar-tabs" role="tablist" aria-label="Filtrar encargos por estado">
+          <button
+            type="button"
+            (click)="setStatusTab('todos')"
+            class="in__toolbar-tab"
+            [class.in__toolbar-tab--active]="selectedStatusTab() === 'todos'"
           >
-            <option value="Mesa Comedor Ébano & Latón">Mesa Comedor Ébano & Latón</option>
-            <option value="Ramo Silvestre de Rosas Rojas">Ramo Silvestre de Rosas Rojas</option>
-            <option value="Jarrón Esculpido Terracota">Jarrón Esculpido Terracota</option>
-            <option value="Candelabro Forjado a Mano">Candelabro Forjado a Mano</option>
-          </select>
+            Todos ({{ statusCounts().todos }})
+          </button>
+          <button
+            type="button"
+            (click)="setStatusTab('en_curso')"
+            class="in__toolbar-tab"
+            [class.in__toolbar-tab--active]="selectedStatusTab() === 'en_curso'"
+          >
+            En curso ({{ statusCounts().en_curso }})
+          </button>
+          <button
+            type="button"
+            (click)="setStatusTab('cotizado')"
+            class="in__toolbar-tab"
+            [class.in__toolbar-tab--active]="selectedStatusTab() === 'cotizado'"
+          >
+            Cotizados ({{ statusCounts().cotizado }})
+          </button>
+          <button
+            type="button"
+            (click)="setStatusTab('en_produccion')"
+            class="in__toolbar-tab"
+            [class.in__toolbar-tab--active]="selectedStatusTab() === 'en_produccion'"
+          >
+            En producción ({{ statusCounts().en_produccion }})
+          </button>
+          <button
+            type="button"
+            (click)="setStatusTab('completado')"
+            class="in__toolbar-tab"
+            [class.in__toolbar-tab--active]="selectedStatusTab() === 'completado'"
+          >
+            Completados ({{ statusCounts().completado }})
+          </button>
+          <button
+            type="button"
+            (click)="setStatusTab('cancelado')"
+            class="in__toolbar-tab"
+            [class.in__toolbar-tab--active]="selectedStatusTab() === 'cancelado'"
+          >
+            Cancelados ({{ statusCounts().cancelado }})
+          </button>
+        </div>
+
+        <div class="in__toolbar-extra-filters">
+          <div class="in__filter-item">
+            <app-dropdown
+              [options]="productFilterOptions()"
+              [value]="selectedProductFilter()"
+              [searchable]="true"
+              searchPlaceholder="Filtrar por producto..."
+              (selectionChange)="onProductFilterChange($event)"
+              placeholder="Todos los productos"
+            ></app-dropdown>
+          </div>
         </div>
       </div>
 
-      <div class="p-4 border-t custom-border bg-zinc-50 flex items-center justify-end gap-3">
-        <button
-          (click)="showNewInstanceModal.set(false)"
-          class="px-4 py-2 rounded border custom-border text-xs font-semibold text-zinc-600 hover:bg-zinc-100 cursor-pointer"
-        >
-          Cancelar
-        </button>
-        <button
-          (click)="saveInstance()"
-          class="px-5 py-2 rounded bg-jungle-green text-white text-xs font-semibold shadow-xs hover:bg-jungle-deep cursor-pointer"
-        >
-          Crear encargo
-        </button>
-      </div>
+      @if (errorMessage()) {
+        <div class="in__error-banner" role="alert">{{ errorMessage() }}</div>
+      }
     </div>
+
+    <!-- 2. ESPACIO DE TRABAJO (Tabla adaptable + Drawer lateral derecho de 390px) -->
+    <main class="in__workspace" [class.in__workspace--drawer-open]="showDrawer()">
+      <section class="in__card-table">
+        <div class="in__table-scroll" tabindex="0" role="region" aria-label="Tabla de encargos del taller">
+          <table class="in__table">
+            <thead>
+              <tr>
+                <th>Encargo</th>
+                <th>Cliente</th>
+                <th>Producto</th>
+                <th class="in__th--center">Versión</th>
+                <th class="in__th--right">Cotización</th>
+                <th class="in__th--center">Plazo</th>
+                <th class="in__th--center">Estado</th>
+                <th class="in__th--center" style="width: 80px;">Inspección</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (loadingList() && instances().length === 0) {
+                <tr class="in__table-row--empty">
+                  <td colspan="8">
+                    <div class="in__empty">
+                      <p class="in__empty-desc">Cargando encargos del taller...</p>
+                    </div>
+                  </td>
+                </tr>
+              } @else if (filteredInstances().length === 0) {
+                <tr class="in__table-row--empty">
+                  <td colspan="8">
+                    <div class="in__empty">
+                      <div class="in__empty-icon">
+                        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+                          <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+                        </svg>
+                      </div>
+                      <h3 class="in__empty-title">Sin encargos para mostrar</h3>
+                      <p class="in__empty-desc">
+                        Cuando un cliente inicie o confirme un pedido de tus productos publicados, aparecerá aquí con su traza completa.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              } @else {
+                @for (item of filteredInstances(); track item.id) {
+                  <tr
+                    (click)="selectInstance(item.id)"
+                    [class.in__tr--selected]="selectedInstanceId() === item.id && showDrawer()"
+                  >
+                    <td>
+                      <div class="in__table-code-cell">
+                        <span class="in__table-code">#{{ item.id }}</span>
+                        <span class="in__table-date">{{ item.updated_at | date: 'shortDate' }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="in__table-client">
+                        <span class="in__table-title">{{ item.client_name }}</span>
+                        <span class="in__table-sub">{{ item.client_email }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="in__table-product">{{ item.product_name }}</span>
+                    </td>
+                    <td class="in__td--center">
+                      <span class="in__table-version-badge">v{{ item.version_number }}</span>
+                    </td>
+                    <td class="in__td--right">
+                      <span class="in__table-price">{{ formatCents(item.estimated_price_cents) }}</span>
+                    </td>
+                    <td class="in__td--center">
+                      <span class="in__table-days">{{ item.estimated_days }} d</span>
+                    </td>
+                    <td class="in__td--center">
+                      <span class="in__table-status" [attr.data-status]="item.status">
+                        {{ statusLabel(item.status) }}
+                      </span>
+                    </td>
+                    <td class="in__td--center">
+                      <button
+                        type="button"
+                        class="in__btn-row-action"
+                        title="Inspeccionar producción y traza"
+                        (click)="$event.stopPropagation(); selectInstance(item.id)"
+                      >
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                          <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="in__table-footer">
+          <span>Mostrando {{ filteredInstances().length }} de {{ instances().length }} encargos</span>
+          <span>Trazabilidad append-only · SSE en vivo</span>
+        </footer>
+      </section>
+
+      <!-- DRAWER LATERAL DERECHO (INSPECTOR DE PRODUCCIÓN, TRAZA Y RESERVAS) -->
+      @if (showDrawer()) {
+        <aside class="in__drawer" aria-label="Detalle del encargo">
+          @if (loadingDetail() && !selectedDetail()) {
+            <div class="in__drawer-loading">Cargando detalle del encargo...</div>
+          } @else if (selectedDetail(); as detail) {
+            <header class="in__drawer-header">
+              <div class="in__drawer-header-top">
+                <div class="in__drawer-meta">
+                  <span class="in__drawer-kicker">ENCARGO</span>
+                  <span class="in__drawer-code">#{{ detail.id }}</span>
+                  <span class="in__table-version-badge">v{{ detail.version_number }}</span>
+                </div>
+                <button type="button" class="in__drawer-close" (click)="closeDrawer()" aria-label="Cerrar inspector">
+                  ✕
+                </button>
+              </div>
+
+              <div class="in__drawer-header-main">
+                <div class="in__drawer-main-info">
+                  <h2 class="in__drawer-title">{{ detail.product_name }}</h2>
+                  <div class="in__drawer-sub">
+                    <span>{{ detail.client.name }}</span>
+                    <span>·</span>
+                    <span class="in__table-status" [attr.data-status]="detail.status">
+                      {{ statusLabel(detail.status) }}
+                    </span>
+                  </div>
+                </div>
+                <div class="in__drawer-price-box">
+                  <div class="in__drawer-price-label">COTIZACIÓN</div>
+                  <div class="in__drawer-price-val">{{ formatCents(detail.estimated_price_cents) }}</div>
+                </div>
+              </div>
+            </header>
+
+            <!-- TABS DEL INSPECTOR -->
+            <div class="in__drawer-tabs" role="tablist">
+              <button
+                type="button"
+                class="in__drawer-tab"
+                [class.in__drawer-tab--active]="activeDrawerTab() === 'produccion'"
+                (click)="activeDrawerTab.set('produccion')"
+              >
+                Producción ({{ detail.production_stages.length }})
+              </button>
+              <button
+                type="button"
+                class="in__drawer-tab"
+                [class.in__drawer-tab--active]="activeDrawerTab() === 'traza'"
+                (click)="activeDrawerTab.set('traza')"
+              >
+                Traza ({{ detail.events.length }})
+              </button>
+              <button
+                type="button"
+                class="in__drawer-tab"
+                [class.in__drawer-tab--active]="activeDrawerTab() === 'reservas'"
+                (click)="activeDrawerTab.set('reservas')"
+              >
+                Reservas ({{ detail.reservations.length }})
+              </button>
+            </div>
+
+            <!-- CUERPO DEL INSPECTOR -->
+            <div class="in__drawer-body">
+              @if (activeDrawerTab() === 'produccion') {
+                <span class="in__section-kicker">ETAPAS DE PRODUCCIÓN</span>
+                @if (detail.production_stages.length === 0) {
+                  <p class="in__drawer-muted">Este producto no tiene etapas de producción configuradas en su snapshot.</p>
+                } @else {
+                  <div class="in__stages">
+                    @for (stage of detail.production_stages; track stage.name) {
+                      <div class="in__stage" [attr.data-stage-status]="stage.status">
+                        <div class="in__stage-head">
+                          <strong>{{ stage.position }}. {{ stage.name }}</strong>
+                          <span class="in__table-status" [attr.data-status]="stage.status">
+                            {{ statusLabel(stage.status) }}
+                          </span>
+                        </div>
+                        @if (stage.notes) {
+                          <p class="in__stage-notes">{{ stage.notes }}</p>
+                        }
+                        @if (detail.status !== 'completado' && detail.status !== 'cancelado' && stage.status !== 'completada') {
+                          <div class="in__stage-controls">
+                            <input
+                              type="text"
+                              class="in__stage-input"
+                              placeholder="Nota opcional para el cliente..."
+                              [(ngModel)]="stageNotes[stage.name]"
+                            />
+                            <div class="in__stage-btns">
+                              <button
+                                type="button"
+                                class="in__btn in__btn--outline"
+                                [disabled]="recordingStage() === stage.name"
+                                (click)="recordStage(stage.name, 'en_progreso')"
+                              >
+                                En progreso
+                              </button>
+                              <button
+                                type="button"
+                                class="in__btn in__btn--forest"
+                                [disabled]="recordingStage() === stage.name"
+                                (click)="recordStage(stage.name, 'completada')"
+                              >
+                                Completar
+                              </button>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              } @else if (activeDrawerTab() === 'traza') {
+                <span class="in__section-kicker">LÍNEA DE TIEMPO Y TRAZA «¿POR QUÉ?»</span>
+                <div class="in__timeline">
+                  @for (ev of detail.events; track ev.id) {
+                    <div class="in__event">
+                      <div class="in__event-head">
+                        <div>
+                          <span class="in__event-type">{{ ev.event_type }}</span>
+                          <span class="in__event-time">{{ ev.created_at | date: 'short' }}</span>
+                        </div>
+                        <button type="button" class="in__btn-link" (click)="toggleTrace(ev.id)">
+                          {{ expandedTraceEventId() === ev.id ? 'Ocultar' : '¿Por qué?' }}
+                        </button>
+                      </div>
+                      @if (expandedTraceEventId() === ev.id) {
+                        <pre class="in__trace">{{ formatJson({ payload: ev.payload_json, trace: ev.trace_json }) }}</pre>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                <span class="in__section-kicker">RESERVAS FIRMES DE INVENTARIO</span>
+                @if (detail.reservations.length === 0) {
+                  <p class="in__drawer-muted">Aún no existen reservas firmes registradas para este encargo.</p>
+                } @else {
+                  <div class="in__reservations">
+                    @for (r of detail.reservations; track r.id) {
+                      <div class="in__resv-row">
+                        <div>
+                          <div class="in__resv-name">{{ r.resource_name }}</div>
+                          @if (r.lot_id) {
+                            <div class="in__resv-lot">Lote #{{ r.lot_id }} (FEFO)</div>
+                          }
+                        </div>
+                        <div class="in__resv-right">
+                          <span class="in__resv-qty">{{ r.quantity }}</span>
+                          <span class="in__table-status" [attr.data-status]="r.status">{{ r.status }}</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          }
+        </aside>
+      }
+    </main>
   </div>
-}
+</div>

@@ -5,8 +5,13 @@ class InstanceEvent < BaseModel
     "avanzado",
     "paso_invalidado",
     "cotizado",
+    "cotizacion_aceptada",
+    "cotizacion_rechazada",
+    "ajuste_solicitado",
+    "reserva_firme",
     "reencaminado",
     "en_produccion",
+    "avance_produccion",
     "completado",
     "cancelado",
   ]

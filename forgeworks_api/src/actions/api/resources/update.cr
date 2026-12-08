@@ -7,6 +7,7 @@ class Api::Resources::Update < ApiAction
     if resource
       SaveResource.update(resource, params) do |operation, updated_resource|
         if updated_resource
+          ReroutingService.recalculate_for_resource(updated_resource.id, "recurso_actualizado")
           json ResourceSerializer.new(updated_resource)
         else
           json({ message: "error de validacion al actualizar recurso", errors: operation.errors }, status: 422)

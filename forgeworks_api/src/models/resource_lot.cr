@@ -7,8 +7,10 @@ class ResourceLot < BaseModel
     column cost_cents : Int64?
     column status : String = "active"
     column notes : String?
+    column expired_notified_at : Time?
 
     belongs_to resource : Resource
+    has_many reservations : Reservation
   end
 
   def active? : Bool

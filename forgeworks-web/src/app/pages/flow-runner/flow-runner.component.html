@@ -126,33 +126,116 @@
                 </button>
               </div>
             </section>
-          } @else if (node.node_type === 'cotizacion') {
+          } @else if (step.status === 'en_produccion' || step.status === 'completado' || node.node_type === 'produccion') {
+            <!-- Vista Seguimiento de Producción del Cliente (W7) -->
             <section class="fr__summary-node">
-              <span class="fr__section-kicker">RESUMEN DE TU CONFIGURACIÓN</span>
+              <span class="fr__section-kicker">
+                {{ step.status === 'completado' ? 'ENCARGO COMPLETADO' : 'SEGUIMIENTO DE PRODUCCIÓN EN VIVO' }}
+              </span>
               <p class="fr__summary-sub">
-                Todas tus decisiones fueron validadas contra las reglas y el inventario vivo del taller. Puedes editar cualquier paso anterior en la barra superior si deseas ajustar algo.
+                Tu encargo #{{ step.instance_id }} está en manos de {{ step.workshop_name }}. Esta línea de tiempo se actualiza automáticamente en vivo.
               </p>
 
-              <div class="fr__answers-grid">
-                @for (entry of answerEntries(); track entry.key) {
-                  <div class="fr__answer-item">
-                    <span class="fr__answer-key">{{ entry.key }}</span>
-                    <span class="fr__answer-val">{{ entry.value }}</span>
-                  </div>
-                }
-              </div>
+              @if (instanceDetail(); as detail) {
+                <div class="fr__timeline">
+                  @for (stage of detail.production_stages; track stage.name) {
+                    <div class="fr__timeline-item" [attr.data-stage-status]="stage.status">
+                      <span class="fr__timeline-dot"></span>
+                      <div class="fr__timeline-body">
+                        <div class="fr__timeline-head">
+                          <strong>{{ stage.position }}. {{ stage.name }}</strong>
+                          <span class="fr__stage-badge" [attr.data-status]="stage.status">
+                            {{ stage.status === 'completada' ? 'Completada' : stage.status === 'en_progreso' ? 'En progreso' : 'Pendiente' }}
+                          </span>
+                        </div>
+                        @if (stage.notes) {
+                          <p class="fr__timeline-notes">{{ stage.notes }}</p>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
 
               <div class="fr__step-actions">
-                <button type="button" class="fr__btn fr__btn--outline" (click)="openPriceWhy()">
-                  ¿Por qué este precio?
+                <button type="button" class="fr__btn fr__btn--outline" (click)="showJourneyModal.set(true)">
+                  Ver el camino de mi encargo
                 </button>
+                <button type="button" class="fr__btn fr__btn--primary" (click)="backToCatalog()">
+                  Volver al catálogo
+                </button>
+              </div>
+            </section>
+          } @else if (node.node_type === 'cotizacion') {
+            <!-- Vista Cotización Formal (W6) -->
+            <section class="fr__summary-node">
+              <span class="fr__section-kicker">COTIZACIÓN FORMAL DE TU ENCARGO</span>
+              <p class="fr__summary-sub">
+                Precio calculado con inventario vivo del taller. Acepta para reservar tus materiales al instante, pide un ajuste o rechaza indicando el motivo.
+              </p>
+
+              <div class="fr__quote-highlight">
+                <div class="fr__quote-metric">
+                  <span class="fr__quote-label">PRECIO OBJETIVO</span>
+                  <strong class="fr__quote-price">{{ formatCents(step.estimate.objetivo_cents) }}</strong>
+                </div>
+                <div class="fr__quote-metric">
+                  <span class="fr__quote-label">RANGO ESTIMADO</span>
+                  <span>{{ formatCents(step.estimate.rango_bajo_cents) }} – {{ formatCents(step.estimate.rango_alto_cents) }}</span>
+                </div>
+                <div class="fr__quote-metric">
+                  <span class="fr__quote-label">PLAZO DE ENTREGA</span>
+                  <span>{{ step.estimate.estimated_days }} día(s)</span>
+                </div>
+              </div>
+
+              @if (step.estimate.breakdown_visibility !== 'oculto' && step.estimate.desglose.length > 0) {
+                <div class="fr__accordion">
+                  <button
+                    type="button"
+                    class="fr__accordion-toggle"
+                    (click)="showQuoteBreakdown.set(!showQuoteBreakdown())"
+                  >
+                    <span>DESGLOSE POR CATEGORÍAS</span>
+                    <span>{{ showQuoteBreakdown() ? '▲' : '▼' }}</span>
+                  </button>
+                  @if (showQuoteBreakdown()) {
+                    <div class="fr__accordion-body">
+                      @for (item of step.estimate.desglose; track item.label) {
+                        <div class="fr__breakdown-row">
+                          <span>{{ item.label }}</span>
+                          <strong>{{ formatCents(item.amount_cents) }}</strong>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="fr__step-actions fr__step-actions--quote">
                 <button
                   type="button"
                   class="fr__btn fr__btn--primary"
                   [disabled]="submitting()"
-                  (click)="submitStep()"
+                  (click)="respondQuote('accept')"
                 >
-                  {{ submitting() ? 'Procesando...' : 'Confirmar configuración →' }}
+                  {{ submitting() ? 'Reservando...' : 'Aceptar cotización' }}
+                </button>
+                <button
+                  type="button"
+                  class="fr__btn fr__btn--outline"
+                  [disabled]="submitting()"
+                  (click)="respondQuote('adjust')"
+                >
+                  Pedir ajuste
+                </button>
+                <button
+                  type="button"
+                  class="fr__btn fr__btn--danger-ghost"
+                  [disabled]="submitting()"
+                  (click)="showRejectModal.set(true)"
+                >
+                  Rechazar
                 </button>
               </div>
             </section>
@@ -273,6 +356,108 @@
               }
             </div>
           }
+        </div>
+      </div>
+    }
+
+    <!-- Hoja de Reencaminamiento en Vivo (W5 - SSE) -->
+    @if (rerouteAlert(); as alert) {
+      <div class="fr__modal-backdrop" (click)="dismissRerouteAlert()">
+        <div class="fr__modal" (click)="$event.stopPropagation()">
+          <div class="fr__modal-head">
+            <span class="fr__section-kicker">TU ENCARGO CAMBIÓ EN VIVO</span>
+            <button type="button" class="fr__btn fr__btn--ghost" (click)="dismissRerouteAlert()">✕</button>
+          </div>
+          <p class="fr__summary-sub">
+            El inventario o disponibilidad del taller cambió ({{ alert.cause }}). Recalculamos tu encargo automáticamente:
+          </p>
+          <div class="fr__reroute-compare">
+            <div class="fr__reroute-col">
+              <span class="fr__quote-label">ANTES</span>
+              <p><strong>Precio:</strong> {{ formatCents(alert.before.price_cents || 0) }}</p>
+              <p><strong>Plazo:</strong> {{ alert.before.days || 1 }} día(s)</p>
+              @if (alert.before.node_title) {
+                <p><strong>Paso:</strong> {{ alert.before.node_title }}</p>
+              }
+            </div>
+            <div class="fr__reroute-col fr__reroute-col--after">
+              <span class="fr__quote-label">AHORA</span>
+              <p><strong>Precio:</strong> {{ formatCents(alert.after.price_cents || 0) }}</p>
+              <p><strong>Plazo:</strong> {{ alert.after.days || 1 }} día(s)</p>
+              @if (alert.after.node_title) {
+                <p><strong>Paso:</strong> {{ alert.after.node_title }}</p>
+              }
+            </div>
+          </div>
+          <div class="fr__step-actions">
+            <button type="button" class="fr__btn fr__btn--primary" (click)="dismissRerouteAlert()">
+              Entendido, ver alternativas
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Hoja de Motivos al Rechazar Cotización (W6) -->
+    @if (showRejectModal()) {
+      <div class="fr__modal-backdrop" (click)="showRejectModal.set(false)">
+        <div class="fr__modal" (click)="$event.stopPropagation()">
+          <div class="fr__modal-head">
+            <span class="fr__section-kicker">MOTIVO DEL RECHAZO</span>
+            <button type="button" class="fr__btn fr__btn--ghost" (click)="showRejectModal.set(false)">✕</button>
+          </div>
+          <p class="fr__summary-sub">
+            Cuéntanos por qué rechazas la cotización para ofrecerte una alternativa o cerrar el encargo:
+          </p>
+          <div class="fr__reject-options">
+            <label class="fr__reject-option">
+              <input type="radio" name="rejectReason" [checked]="selectedRejectReason() === 'precio_alto'" (change)="selectedRejectReason.set('precio_alto')" />
+              <span>El precio supera mi presupuesto</span>
+            </label>
+            <label class="fr__reject-option">
+              <input type="radio" name="rejectReason" [checked]="selectedRejectReason() === 'plazo_largo'" (change)="selectedRejectReason.set('plazo_largo')" />
+              <span>El plazo de entrega es demasiado largo</span>
+            </label>
+            <label class="fr__reject-option">
+              <input type="radio" name="rejectReason" [checked]="selectedRejectReason() === 'otro'" (change)="selectedRejectReason.set('otro')" />
+              <span>Otro motivo</span>
+            </label>
+          </div>
+          <div class="fr__step-actions">
+            <button type="button" class="fr__btn fr__btn--outline" (click)="showRejectModal.set(false)">Cancelar</button>
+            <button type="button" class="fr__btn fr__btn--primary" [disabled]="submitting()" (click)="respondQuote('reject')">
+              {{ submitting() ? 'Enviando...' : 'Confirmar rechazo' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Modal Resumen del Camino del Encargo (W7) -->
+    @if (showJourneyModal()) {
+      <div class="fr__modal-backdrop" (click)="showJourneyModal.set(false)">
+        <div class="fr__modal" (click)="$event.stopPropagation()">
+          <div class="fr__modal-head">
+            <span class="fr__section-kicker">EL CAMINO DE MI ENCARGO</span>
+            <button type="button" class="fr__btn fr__btn--ghost" (click)="showJourneyModal.set(false)">✕</button>
+          </div>
+          <div class="fr__answers-grid">
+            @for (entry of answerEntries(); track entry.key) {
+              <div class="fr__answer-item">
+                <span class="fr__answer-key">{{ entry.key }}</span>
+                <span class="fr__answer-val">{{ entry.value }}</span>
+              </div>
+            }
+          </div>
+          <hr class="fr__divider" />
+          <div class="fr__breakdown-row">
+            <span>Precio final confirmado</span>
+            <strong>{{ formatCents(step.estimate.objetivo_cents) }}</strong>
+          </div>
+          <div class="fr__breakdown-row">
+            <span>Plazo estimado</span>
+            <strong>{{ step.estimate.estimated_days }} día(s)</strong>
+          </div>
         </div>
       </div>
     }

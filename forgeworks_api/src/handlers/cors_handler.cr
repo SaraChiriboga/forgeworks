@@ -5,10 +5,13 @@ class CORSHandler
   include HTTP::Handler
 
   def call(context)
-    context.response.headers["Access-Control-Allow-Origin"] = "*"
+    origin = context.request.headers["Origin"]? || "*"
+    context.response.headers["Access-Control-Allow-Origin"] = origin
+    context.response.headers["Vary"] = "Origin"
     context.response.headers["Access-Control-Allow-Credentials"] = "true"
-    context.response.headers["Access-Control-Allow-Methods"] = "POST,GET, PUT, PATCH, DELETE, OPTIONS"
-    context.response.headers["Access-Control-Allow-Headers"] = "DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization"
+    context.response.headers["Access-Control-Allow-Methods"] = "POST, GET, PUT, PATCH, DELETE, OPTIONS"
+    context.response.headers["Access-Control-Allow-Headers"] = "DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization,Accept,Last-Event-ID"
+    context.response.headers["Access-Control-Expose-Headers"] = "Content-Type,Cache-Control,X-Accel-Buffering"
 
     # If this is an OPTIONS call, respond with just the needed headers and
     # respond with an empty response.

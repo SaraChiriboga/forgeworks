@@ -63,6 +63,10 @@ class FlowEngineService
 
       sync_resource_deps(inst.id, eval_output.dependent_resource_ids)
 
+      if initial_status == "cotizado"
+        upsert_quote_for_instance(inst.id, snapshot, eval_output)
+      end
+
       trace_payload = build_trace_json(eval_output, edge_traces)
       CreateInstanceEvent.create!(
         instance_id: inst.id,
@@ -371,6 +375,10 @@ class FlowEngineService
 
       events_count = InstanceEventQuery.new.instance_id(updated_instance.id).select_count
 
+      if updated_instance.status == "cotizado"
+        upsert_quote_for_instance(updated_instance.id, snapshot, post_eval)
+      end
+
       result_step = RenderableStepSerializer.build(
         instance: updated_instance,
         workshop: workshop,
@@ -410,7 +418,283 @@ class FlowEngineService
     end
   end
 
-  private def self.parse_answers(raw : JSON::Any) : Hash(String, JSON::Any)
+  # Crea o actualiza el registro Quote asociado a la instancia cuando alcanza un nodo 'cotizacion'.
+  def self.upsert_quote_for_instance(
+    instance_id : Int64,
+    snapshot : SnapshotLoader::LoadedSnapshot,
+    eval_output : SnapshotEvaluator::EvalOutput,
+  ) : Quote
+    cost = eval_output.cost
+    visibility = cost.breakdown_visibility
+
+    breakdown_json = case visibility
+                     when "oculto"
+                       JSON.parse({ "visibility" => "oculto", "items" => [] of String }.to_json)
+                     else
+                       JSON.parse({
+                         "visibility" => visibility,
+                         "items"      => cost.desglose.map do |item|
+                           {
+                             "category"     => item.category,
+                             "label"        => item.label,
+                             "amount_cents" => item.amount_cents,
+                           }
+                         end,
+                       }.to_json)
+                     end
+
+    existing = QuoteQuery.new
+      .instance_id(instance_id)
+      .created_at.desc_order
+      .first?
+
+    if existing && existing.response_status == "pendiente"
+      SaveQuote.update!(
+        existing,
+        total_cost_cents: cost.costo_total_cents,
+        floor_cents: cost.piso_cents,
+        target_cents: cost.objetivo_cents,
+        range_low_cents: cost.rango_bajo_cents,
+        range_high_cents: cost.rango_alto_cents,
+        final_price_cents: cost.objetivo_cents,
+        breakdown_json: breakdown_json,
+        lead_time_days: eval_output.lead_time.estimated_days
+      )
+    else
+      SaveQuote.create!(
+        instance_id: instance_id,
+        total_cost_cents: cost.costo_total_cents,
+        floor_cents: cost.piso_cents,
+        target_cents: cost.objetivo_cents,
+        range_low_cents: cost.rango_bajo_cents,
+        range_high_cents: cost.rango_alto_cents,
+        final_price_cents: cost.objetivo_cents,
+        breakdown_json: breakdown_json,
+        lead_time_days: eval_output.lead_time.estimated_days,
+        response_status: "pendiente"
+      )
+    end
+  end
+
+  # Procesa la respuesta del cliente a una cotización: 'accept', 'adjust' o 'reject'.
+  def self.respond_quote(
+    instance_id : Int64,
+    actor : User,
+    response : String,
+    reason : String? = nil,
+  ) : RenderableStepSerializer::RenderableStep
+    unless {"accept", "adjust", "reject"}.includes?(response)
+      raise ValidationError.new("Respuesta de cotización inválida. Usa 'accept', 'adjust' o 'reject'.")
+    end
+
+    if response == "reject" && (reason.nil? || reason.strip.empty?)
+      raise ValidationError.new("Debes indicar un motivo al rechazar la cotización.")
+    end
+
+    instance = InstanceQuery.new
+      .id(instance_id)
+      .preload_workshop
+      .preload_product_version(ProductVersionQuery.new.preload_product)
+      .first?
+    raise NotFoundError.new("Encargo no encontrado") unless instance
+
+    authorize_owner!(instance, actor)
+
+    workshop = instance.workshop
+    version = instance.product_version
+    product = version.product
+    snapshot = SnapshotLoader.load(version)
+    workshop_resources = load_workshop_resources(instance.workshop_id)
+    answers = parse_answers(instance.context_json)
+    completed_steps = ReachabilityService.parse_completed_steps(instance.completed_steps_json)
+
+    eval_output = SnapshotEvaluator.evaluate(snapshot, answers, workshop_resources)
+    reachable_nodes, edge_traces = ReachabilityService.trace_reachable_path(snapshot, eval_output)
+    trace_payload = build_trace_json(eval_output, edge_traces)
+
+    reserved_resource_ids = [] of Int64
+    extra_warnings = [] of String
+    updated_instance = instance
+
+    case response
+    when "accept"
+      begin
+        res_summary = ResourceReservationService.reserve!(instance, snapshot, eval_output)
+        reserved_resource_ids = res_summary.reserved_resource_ids
+
+        AppDatabase.transaction do
+          quote = upsert_quote_for_instance(instance.id, snapshot, eval_output)
+          SaveQuote.update!(
+            quote,
+            response_status: "aceptada",
+            responded_at: Time.utc
+          )
+
+          prod_node = reachable_nodes.find { |n| n.node_type == "produccion" } ||
+                      snapshot.nodes.find { |n| n.node_type == "produccion" }
+          next_node_id = prod_node.try(&.id) || instance.current_node_id
+
+          updated_instance = SaveInstance.update!(
+            instance,
+            current_node_id: next_node_id,
+            status: "en_produccion",
+            estimated_price_cents: eval_output.cost.objetivo_cents,
+            estimated_days: eval_output.lead_time.estimated_days
+          )
+
+          CreateInstanceEvent.create!(
+            instance_id: instance.id,
+            event_type: "cotizacion_aceptada",
+            from_node_id: instance.current_node_id,
+            to_node_id: next_node_id,
+            payload_json: JSON.parse({
+              "quote_id"          => quote.id,
+              "final_price_cents" => quote.final_price_cents,
+              "lead_time_days"    => quote.lead_time_days,
+            }.to_json),
+            trace_json: trace_payload
+          )
+        end
+      rescue ex : ResourceReservationService::InsufficientStockError
+        # Stock se agotó justo antes de aceptar: reencaminar automáticamente al paso editable
+        extra_warnings << "El stock cambió antes de confirmar: #{ex.message} Te mostramos las alternativas disponibles."
+        first_decision = reachable_nodes.find { |n| n.node_type == "decision" } ||
+                         snapshot.nodes.find { |n| n.node_type == "decision" }
+
+        AppDatabase.transaction do
+          updated_instance = SaveInstance.update!(
+            instance,
+            current_node_id: first_decision.try(&.id) || instance.current_node_id,
+            status: "en_curso"
+          )
+
+          CreateInstanceEvent.create!(
+            instance_id: instance.id,
+            event_type: "reencaminado",
+            from_node_id: instance.current_node_id,
+            to_node_id: updated_instance.current_node_id,
+            payload_json: JSON.parse({
+              "cause"               => "stock_insuficiente_al_aceptar",
+              "trigger_resource_id" => ex.resource_id,
+              "message"             => ex.message,
+            }.to_json),
+            trace_json: trace_payload
+          )
+        end
+      end
+
+      # Tras confirmar la transacción de reserva, recalcular otras instancias dependientes
+      reserved_resource_ids.each do |rid|
+        ReroutingService.recalculate_for_resource(rid, "reserva_firme", exclude_instance_id: instance.id)
+      end
+
+    when "adjust"
+      decision_nodes = reachable_nodes.select { |n| n.node_type == "decision" }
+      target_decision = decision_nodes.last? || snapshot.nodes.find { |n| n.node_type == "decision" }
+
+      AppDatabase.transaction do
+        quote = upsert_quote_for_instance(instance.id, snapshot, eval_output)
+        SaveQuote.update!(
+          quote,
+          response_status: "ajuste_solicitado",
+          responded_at: Time.utc
+        )
+
+        updated_instance = SaveInstance.update!(
+          instance,
+          current_node_id: target_decision.try(&.id) || instance.current_node_id,
+          status: "en_curso"
+        )
+
+        CreateInstanceEvent.create!(
+          instance_id: instance.id,
+          event_type: "ajuste_solicitado",
+          from_node_id: instance.current_node_id,
+          to_node_id: updated_instance.current_node_id,
+          payload_json: JSON.parse({
+            "quote_id" => quote.id,
+          }.to_json),
+          trace_json: trace_payload
+        )
+      end
+
+    when "reject"
+      clean_reason = reason.not_nil!.strip
+      quote_node_id = instance.current_node_id
+      recovery_node : SnapshotLoader::SnapshotNode? = nil
+
+      if qid = quote_node_id
+        outgoing = snapshot.edges.select { |e| e.source_node_id == qid }.sort_by(&.priority)
+        matched_edge = outgoing.find do |e|
+          lbl = (e.label || "").downcase
+          lbl.includes?(clean_reason.downcase)
+        end
+        if matched_edge
+          candidate = snapshot.nodes.find { |n| n.id == matched_edge.target_node_id }
+          if candidate && candidate.node_type != "fin" && candidate.node_type != "produccion"
+            recovery_node = candidate
+          end
+        end
+      end
+
+      AppDatabase.transaction do
+        quote = upsert_quote_for_instance(instance.id, snapshot, eval_output)
+        SaveQuote.update!(
+          quote,
+          response_status: "rechazada",
+          rejection_reason: clean_reason,
+          responded_at: Time.utc
+        )
+
+        new_status = recovery_node ? "en_curso" : "cancelado"
+        new_node_id = recovery_node ? recovery_node.id : instance.current_node_id
+
+        updated_instance = SaveInstance.update!(
+          instance,
+          current_node_id: new_node_id,
+          status: new_status
+        )
+
+        CreateInstanceEvent.create!(
+          instance_id: instance.id,
+          event_type: "cotizacion_rechazada",
+          from_node_id: instance.current_node_id,
+          to_node_id: new_node_id,
+          payload_json: JSON.parse({
+            "quote_id"      => quote.id,
+            "reason"        => clean_reason,
+            "recovery_node" => recovery_node.try(&.title),
+          }.to_json),
+          trace_json: trace_payload
+        )
+      end
+    end
+
+    # Re-evaluar tras la transición para devolver el paso actualizado
+    fresh_resources = load_workshop_resources(instance.workshop_id)
+    fresh_eval = SnapshotEvaluator.evaluate(snapshot, answers, fresh_resources)
+    fresh_reachable, _ = ReachabilityService.trace_reachable_path(snapshot, fresh_eval)
+    events_count = InstanceEventQuery.new.instance_id(updated_instance.id).select_count
+
+    step = RenderableStepSerializer.build(
+      instance: updated_instance,
+      workshop: workshop,
+      product: product,
+      version: version,
+      snapshot: snapshot,
+      eval_output: fresh_eval,
+      reachable_nodes: fresh_reachable,
+      completed_steps: completed_steps,
+      answers: answers,
+      active_node_id: updated_instance.current_node_id,
+      events_count: events_count
+    )
+
+    extra_warnings.each { |w| step.warnings << w }
+    step
+  end
+
+  def self.parse_answers(raw : JSON::Any) : Hash(String, JSON::Any)
     result = {} of String => JSON::Any
     if h = raw.as_h?
       h.each { |k, v| result[k] = v }

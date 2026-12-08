@@ -1,240 +1,194 @@
-import { Component, signal, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import Swal from 'sweetalert2';
-import { AuthService } from '../../core/services/auth.service';
+import {
+  FlowService,
+  InstanceDetail,
+  WorkshopInstanceSummary
+} from '../../core/services/flow.service';
+import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown/dropdown.component';
 
-interface InstanceItem {
-  id: number;
-  code: string;
-  client: string;
-  product: string;
-  quote_cents: number;
-  status: 'Cotización' | 'Producción' | 'Completado';
-  resources_status: string;
-  current_step: string;
-  total_steps: number;
-  completed_steps: number;
-  sse_connected: boolean;
-  reserved_resources: { name: string; quantity: string; lot: string }[];
-  events: { time: string; text: string }[];
-}
+type StatusTab = 'todos' | 'en_curso' | 'cotizado' | 'en_produccion' | 'completado' | 'cancelado';
+type DrawerTab = 'produccion' | 'traza' | 'reservas';
 
 @Component({
   selector: 'app-instancias',
-  imports: [FormsModule, RouterLink],
+  standalone: true,
+  imports: [CommonModule, FormsModule, DatePipe, DropdownComponent],
   templateUrl: './instancias.html',
-  styleUrl: './instancias.css'
+  styleUrl: './instancias.scss'
 })
-export class Instancias {
-  private authService = inject(AuthService);
+export class InstanciasComponent implements OnInit {
+  private readonly flowService = inject(FlowService);
 
-  searchTerm = signal<string>('');
-  selectedTab = signal<string>('todos');
+  instances = signal<WorkshopInstanceSummary[]>([]);
+  selectedDetail = signal<InstanceDetail | null>(null);
+  selectedInstanceId = signal<number | null>(null);
+  showDrawer = signal(false);
+  activeDrawerTab = signal<DrawerTab>('produccion');
 
-  artisanName = computed(() => {
-    const profile = this.authService.getUserProfile();
-    if (profile) {
-      const full = `${profile.name || ''} ${profile.last_name || ''}`.trim();
-      if (full) return full;
-      if (profile.email) return profile.email.split('@')[0];
+  loadingList = signal(true);
+  loadingDetail = signal(false);
+  recordingStage = signal<string | null>(null);
+  errorMessage = signal('');
+
+  searchTerm = signal('');
+  selectedStatusTab = signal<StatusTab>('todos');
+  selectedProductFilter = signal<string>('');
+  expandedTraceEventId = signal<number | null>(null);
+  stageNotes: Record<string, string> = {};
+
+  productFilterOptions = computed<DropdownOption[]>(() => {
+    const unique = new Map<number, string>();
+    for (const item of this.instances()) {
+      unique.set(item.product_id, item.product_name);
     }
-    return 'Sara Chiriboga';
+    const opts: DropdownOption[] = [{ value: '', label: 'Todos los productos' }];
+    unique.forEach((name, id) => opts.push({ value: String(id), label: name }));
+    return opts;
   });
 
-  workshopName = computed(() => {
-    const profile = this.authService.getUserProfile();
-    if (profile?.name) return `Taller de ${profile.name}`;
-    return 'Taller Ébano & Forja';
-  });
-
-  avatarInitials = computed(() => {
-    const name = this.artisanName();
-    if (name) {
-      const parts = name.split(' ').filter(Boolean);
-      if (parts.length >= 2) {
-        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-      }
-      return name.slice(0, 2).toUpperCase();
-    }
-    return 'SC';
-  });
-
-  instances = signal<InstanceItem[]>([
-    {
-      id: 1,
-      code: 'ENC-2024-001',
-      client: 'Sofía Mendoza',
-      product: 'Mesa Comedor Ébano & Latón',
-      quote_cents: 42000,
-      status: 'Producción',
-      resources_status: 'Reservados',
-      current_step: 'Ensamblado de espigas de latón',
-      total_steps: 12,
-      completed_steps: 8,
-      sse_connected: true,
-      reserved_resources: [
-        { name: 'Roble curado', quantity: '4 m', lot: 'Lote 01' },
-        { name: 'Espigas de latón 8mm', quantity: '16 uds', lot: 'Lote 03' },
-        { name: 'Aceite de linaza', quantity: '0.5 L', lot: 'Lote 01' }
-      ],
-      events: [
-        { time: '14:32', text: 'Reserva firme de recursos confirmada (SELECT FOR UPDATE)' },
-        { time: '12:15', text: 'Cliente completó selección de acabado rústico' },
-        { time: '10:00', text: 'Instancia iniciada desde catálogo público' }
-      ]
-    },
-    {
-      id: 2,
-      code: 'ENC-2024-002',
-      client: 'Carlos Ruiz',
-      product: 'Ramo Silvestre de Rosas Rojas',
-      quote_cents: 5200,
-      status: 'Cotización',
-      resources_status: 'Verificando',
-      current_step: 'Selección de flores de temporada',
-      total_steps: 6,
-      completed_steps: 3,
-      sse_connected: true,
-      reserved_resources: [
-        { name: 'Rosas rojas', quantity: '12 tallos', lot: 'Lote 01 (FIFO)' }
-      ],
-      events: [
-        { time: '15:10', text: 'Reencaminamiento en caliente: rosas rojas asignadas por prioridad FIFO' },
-        { time: '14:50', text: 'Cliente inició personalización' }
-      ]
-    },
-    {
-      id: 3,
-      code: 'ENC-2024-003',
-      client: 'Valeria Gómez',
-      product: 'Jarrón Esculpido Terracota',
-      quote_cents: 7500,
-      status: 'Producción',
-      resources_status: 'Asignados',
-      current_step: 'Secado y preparación para horneado',
-      total_steps: 8,
-      completed_steps: 6,
-      sse_connected: true,
-      reserved_resources: [
-        { name: 'Cera de abeja pura bio', quantity: '0.4 kg', lot: 'Lote 02' }
-      ],
-      events: [
-        { time: '11:20', text: 'Pieza torneada exitosamente' },
-        { time: '09:00', text: 'Presupuesto congelado con hash SHA' }
-      ]
-    },
-    {
-      id: 4,
-      code: 'ENC-2024-004',
-      client: 'Esteban Paredes',
-      product: 'Candelabro Forjado a Mano',
-      quote_cents: 5800,
-      status: 'Completado',
-      resources_status: 'Despachado',
-      current_step: 'Entrega finalizada',
-      total_steps: 5,
-      completed_steps: 5,
-      sse_connected: false,
-      reserved_resources: [
-        { name: 'Hierro forjado en barra', quantity: '2 m', lot: 'Lote 01' }
-      ],
-      events: [
-        { time: 'Ayer', text: 'Encargo marcado como finalizado y retirado por el cliente' }
-      ]
-    }
-  ]);
-
-  selectedInstanceId = signal<number>(1);
-  showNewInstanceModal = signal<boolean>(false);
-
-  newClientName = signal<string>('');
-  newProductSelected = signal<string>('Mesa Comedor Ébano & Latón');
-
-  selectedInstance = computed(() => {
-    const list = this.instances();
-    const id = this.selectedInstanceId();
-    return list.find(i => i.id === id) || list[0];
+  statusCounts = computed(() => {
+    const all = this.instances();
+    return {
+      todos: all.length,
+      en_curso: all.filter(i => i.status === 'en_curso').length,
+      cotizado: all.filter(i => i.status === 'cotizado').length,
+      en_produccion: all.filter(i => i.status === 'en_produccion').length,
+      completado: all.filter(i => i.status === 'completado').length,
+      cancelado: all.filter(i => i.status === 'cancelado').length
+    };
   });
 
   filteredInstances = computed(() => {
+    const tab = this.selectedStatusTab();
+    const productFilter = this.selectedProductFilter();
     const query = this.searchTerm().trim().toLowerCase();
-    const tab = this.selectedTab();
 
     return this.instances().filter(item => {
-      const matchesTab =
-        tab === 'todos' ||
-        (tab === 'cotización' && item.status === 'Cotización') ||
-        (tab === 'producción' && item.status === 'Producción') ||
-        (tab === 'completados' && item.status === 'Completado');
-
-      if (!matchesTab) return false;
-
-      if (!query) return true;
-      return (
-        item.client.toLowerCase().includes(query) ||
-        item.code.toLowerCase().includes(query) ||
-        item.product.toLowerCase().includes(query)
-      );
+      if (tab !== 'todos' && item.status !== tab) return false;
+      if (productFilter && String(item.product_id) !== productFilter) return false;
+      if (query) {
+        const haystack = `#${item.id} ${item.product_name} ${item.client_name} ${item.client_email} ${item.status}`.toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+      return true;
     });
   });
 
-  selectInstance(inst: InstanceItem): void {
-    this.selectedInstanceId.set(inst.id);
+  ngOnInit(): void {
+    this.loadInstances();
   }
 
-  setTab(tab: string): void {
-    this.selectedTab.set(tab);
-  }
+  loadInstances(): void {
+    this.loadingList.set(true);
+    this.errorMessage.set('');
 
-  openNewInstanceModal(): void {
-    this.newClientName.set('');
-    this.newProductSelected.set('Mesa Comedor Ébano & Latón');
-    this.showNewInstanceModal.set(true);
-  }
-
-  saveInstance(): void {
-    const client = this.newClientName().trim();
-    if (!client) return;
-
-    const newInst: InstanceItem = {
-      id: Date.now(),
-      code: 'ENC-2024-00' + (this.instances().length + 1),
-      client,
-      product: this.newProductSelected(),
-      quote_cents: 35000,
-      status: 'Cotización',
-      resources_status: 'Verificando',
-      current_step: 'Nodo Inicio: Selección de opciones',
-      total_steps: 10,
-      completed_steps: 1,
-      sse_connected: true,
-      reserved_resources: [],
-      events: [
-        { time: 'Recién', text: 'Encargo creado para ' + client }
-      ]
-    };
-
-    this.instances.update(list => [newInst, ...list]);
-    this.selectInstance(newInst);
-    this.showNewInstanceModal.set(false);
-
-    Swal.fire({
-      icon: 'success',
-      title: 'Encargo iniciado',
-      text: `Se abrió el encargo ${newInst.code} en tiempo real`,
-      timer: 1800,
-      showConfirmButton: false
+    this.flowService.listWorkshopInstances().subscribe({
+      next: res => {
+        this.instances.set(res.instances || []);
+        this.loadingList.set(false);
+        const currentId = this.selectedInstanceId();
+        if (currentId && this.showDrawer()) {
+          this.loadInstanceDetail(currentId);
+        }
+      },
+      error: err => {
+        this.errorMessage.set(err?.error?.message || 'No se pudieron cargar las instancias del taller.');
+        this.loadingList.set(false);
+      }
     });
   }
 
-  formatCurrency(cents: number): string {
-    const euros = (cents / 100).toFixed(2).replace('.', ',');
-    return `${euros} €`;
+  setStatusTab(tab: StatusTab): void {
+    this.selectedStatusTab.set(tab);
   }
 
-  logout(): void {
-    this.authService.logout();
+  onProductFilterChange(val: string | number | null): void {
+    this.selectedProductFilter.set(val ? String(val) : '');
+  }
+
+  selectInstance(instanceId: number): void {
+    this.selectedInstanceId.set(instanceId);
+    this.showDrawer.set(true);
+    this.expandedTraceEventId.set(null);
+    this.loadInstanceDetail(instanceId);
+  }
+
+  private loadInstanceDetail(instanceId: number): void {
+    this.loadingDetail.set(true);
+    this.flowService.getInstanceDetail(instanceId).subscribe({
+      next: detail => {
+        this.selectedDetail.set(detail);
+        this.loadingDetail.set(false);
+      },
+      error: err => {
+        this.errorMessage.set(err?.error?.message || 'No se pudo cargar el detalle del encargo.');
+        this.loadingDetail.set(false);
+      }
+    });
+  }
+
+  closeDrawer(): void {
+    this.showDrawer.set(false);
+  }
+
+  recordStage(stageName: string, stageStatus: 'en_progreso' | 'completada'): void {
+    const detail = this.selectedDetail();
+    if (!detail || this.recordingStage()) return;
+
+    this.recordingStage.set(stageName);
+    const notes = (this.stageNotes[stageName] || '').trim() || undefined;
+
+    this.flowService
+      .recordProductionEvent(detail.id, {
+        stage_name: stageName,
+        stage_status: stageStatus,
+        notes
+      })
+      .subscribe({
+        next: () => {
+          this.stageNotes[stageName] = '';
+          this.recordingStage.set(null);
+          this.loadInstanceDetail(detail.id);
+          this.loadInstances();
+        },
+        error: err => {
+          this.errorMessage.set(err?.error?.message || 'No se pudo registrar el avance de producción.');
+          this.recordingStage.set(null);
+        }
+      });
+  }
+
+  toggleTrace(eventId: number): void {
+    this.expandedTraceEventId.set(this.expandedTraceEventId() === eventId ? null : eventId);
+  }
+
+  statusLabel(status: string): string {
+    switch (status) {
+      case 'en_curso': return 'En curso';
+      case 'cotizado': return 'Cotizado';
+      case 'en_produccion': return 'En producción';
+      case 'completado': return 'Completado';
+      case 'cancelado': return 'Cancelado';
+      case 'en_progreso': return 'En progreso';
+      case 'completada': return 'Completada';
+      case 'pendiente': return 'Pendiente';
+      default: return status;
+    }
+  }
+
+  formatCents(cents: number): string {
+    return `$${(cents / 100).toFixed(2)}`;
+  }
+
+  formatJson(obj: unknown): string {
+    try {
+      return JSON.stringify(obj, null, 2);
+    } catch {
+      return String(obj);
+    }
   }
 }
 
+export { InstanciasComponent as Instancias };

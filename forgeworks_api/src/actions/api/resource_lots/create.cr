@@ -16,6 +16,7 @@ class Api::ResourceLots::Create < ApiAction
         # guardamos el lote con las validaciones de negocio de fecha de caducidad
         SaveResourceLot.create(params, resource_id: res_id) do |operation, lot|
           if lot
+            ReroutingService.recalculate_for_resource(lot.resource_id, "lote_creado")
             json ResourceLotSerializer.new(lot), status: 201
           else
             json({ message: "error de validacion al crear lote", errors: operation.errors }, status: 422)

@@ -1,12 +1,15 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import {
   FieldValidationError,
   FlowService,
+  InstanceDetail,
   ProgressStep,
   RenderableStep
 } from '../../core/services/flow.service';
+import { FlowEventsService } from '../../core/services/flow-events.service';
 import { DynamicDecisionFieldComponent } from './components/dynamic-decision-field/dynamic-decision-field.component';
 
 @Component({
@@ -16,13 +19,16 @@ import { DynamicDecisionFieldComponent } from './components/dynamic-decision-fie
   templateUrl: './flow-runner.component.html',
   styleUrls: ['./flow-runner.component.scss']
 })
-export class FlowRunnerComponent implements OnInit {
+export class FlowRunnerComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private flowService = inject(FlowService);
+  private flowEvents = inject(FlowEventsService);
+  private sseSub: Subscription | null = null;
 
   instanceId = signal<number>(0);
   currentStep = signal<RenderableStep | null>(null);
+  instanceDetail = signal<InstanceDetail | null>(null);
   draftAnswers = signal<Record<string, unknown>>({});
 
   loading = signal(true);
@@ -30,6 +36,15 @@ export class FlowRunnerComponent implements OnInit {
   errorMessage = signal('');
   fieldErrors = signal<Record<string, string>>({});
   showPriceWhyModal = signal(false);
+  showQuoteBreakdown = signal(true);
+  showRejectModal = signal(false);
+  selectedRejectReason = signal<'precio_alto' | 'plazo_largo' | 'otro'>('precio_alto');
+  showJourneyModal = signal(false);
+  rerouteAlert = signal<{
+    cause: string;
+    before: { price_cents?: number; days?: number; node_title?: string };
+    after: { price_cents?: number; days?: number; node_title?: string; warnings?: string[] };
+  } | null>(null);
   darkMode = signal(false);
 
   answerEntries = computed(() => {
@@ -54,6 +69,41 @@ export class FlowRunnerComponent implements OnInit {
 
     this.instanceId.set(idParam);
     this.loadStep();
+    this.connectSse(idParam);
+  }
+
+  ngOnDestroy(): void {
+    this.sseSub?.unsubscribe();
+  }
+
+  private connectSse(id: number): void {
+    this.sseSub?.unsubscribe();
+    this.sseSub = this.flowEvents.connect(id).subscribe({
+      next: ev => {
+        if (ev.event === 'reencaminado') {
+          this.rerouteAlert.set({
+            cause: ev.data?.cause || 'cambio_en_taller',
+            before: ev.data?.before || {},
+            after: ev.data?.after || {}
+          });
+          this.loadStep();
+        } else if (ev.event === 'avance_produccion') {
+          this.loadInstanceDetail();
+          if (ev.data?.instance_status === 'completado') {
+            this.loadStep();
+          }
+        }
+      }
+    });
+  }
+
+  loadInstanceDetail(): void {
+    const id = this.instanceId();
+    if (!id) return;
+    this.flowService.getInstanceDetail(id).subscribe({
+      next: detail => this.instanceDetail.set(detail),
+      error: () => {}
+    });
   }
 
   loadStep(stepNodeId?: number): void {
@@ -84,6 +134,38 @@ export class FlowRunnerComponent implements OnInit {
       }
     }
     this.draftAnswers.set(nextDraft);
+    if (
+      step.status === 'en_produccion' ||
+      step.status === 'completado' ||
+      step.current_node?.node_type === 'produccion'
+    ) {
+      this.loadInstanceDetail();
+    }
+  }
+
+  respondQuote(response: 'accept' | 'adjust' | 'reject'): void {
+    const step = this.currentStep();
+    if (!step || this.submitting()) return;
+
+    this.submitting.set(true);
+    this.errorMessage.set('');
+    const reason = response === 'reject' ? this.selectedRejectReason() : undefined;
+
+    this.flowService.respondQuote(step.instance_id, response, reason).subscribe({
+      next: nextStep => {
+        this.showRejectModal.set(false);
+        this.applyStep(nextStep);
+        this.submitting.set(false);
+      },
+      error: err => {
+        this.submitting.set(false);
+        this.errorMessage.set(err?.error?.message || 'No se pudo procesar tu respuesta a la cotización.');
+      }
+    });
+  }
+
+  dismissRerouteAlert(): void {
+    this.rerouteAlert.set(null);
   }
 
   updateAnswer(key: string, value: unknown): void {

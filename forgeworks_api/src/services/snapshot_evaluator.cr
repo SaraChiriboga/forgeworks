@@ -48,15 +48,19 @@ class SnapshotEvaluator
     resources_by_id = {} of Int64 => Resource
     resource_avail = {} of String => Float64
 
+    reserved_by_resource = ResourceReservationService.firm_reserved_by_resource(workshop_resources.map(&.id))
+
     workshop_resources.each do |res|
       resources_by_name[res.internal_name] = res
       resources_by_id[res.id] = res
+      reserved = reserved_by_resource[res.id]? || 0.0
       if res.capacidad?
         cap = res.capacity_per_week
-        resource_avail[res.internal_name] = (cap && cap > 0.0) ? cap : 40.0
+        gross = (cap && cap > 0.0) ? cap : 40.0
+        resource_avail[res.internal_name] = Math.max(0.0, gross - reserved)
       else
         stock = res.resource_lots.select { |lot| lot.active? && !lot.expired? }.sum { |lot| Math.max(0.0, lot.quantity) }
-        resource_avail[res.internal_name] = stock
+        resource_avail[res.internal_name] = Math.max(0.0, stock - reserved)
       end
     end
 

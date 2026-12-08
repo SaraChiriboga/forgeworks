@@ -7,6 +7,8 @@ class Instance < BaseModel
     belongs_to client : User
     has_many instance_events : InstanceEvent
     has_many instance_resource_deps : InstanceResourceDep
+    has_many quotes : Quote
+    has_many reservations : Reservation
 
     column current_node_id : Int64?
     column context_json : JSON::Any

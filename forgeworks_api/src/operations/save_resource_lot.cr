@@ -2,7 +2,7 @@
 class SaveResourceLot < ResourceLot::SaveOperation
   param_key :resource_lot
 
-  permit_columns lot_number, quantity, received_at, expires_at, cost_cents, status, notes
+  permit_columns lot_number, quantity, received_at, expires_at, cost_cents, status, notes, expired_notified_at
 
   before_save do
     validate_required lot_number, quantity, received_at
@@ -35,8 +35,8 @@ class SaveResourceLot < ResourceLot::SaveOperation
             end
           end
 
-          # no permitir registrar cosas ya caducadas
-          if exp < Time.utc
+          # no permitir registrar cosas ya caducadas al crear
+          if record.nil? && exp < Time.utc
             expires_at.add_error("la fecha de caducidad no puede estar en el pasado")
           end
         end
