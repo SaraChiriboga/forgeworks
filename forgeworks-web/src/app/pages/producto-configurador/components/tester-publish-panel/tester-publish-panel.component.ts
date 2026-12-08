@@ -17,67 +17,74 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
   standalone: true,
   imports: [CommonModule, FormsModule, DropdownComponent],
   template: `
-    <div class="tp-grid">
-      <!-- COLUMNA IZQUIERDA: PROBADOR (W15) -->
-      <section class="tp-card">
-        <div class="tp-head">
-          <div class="tp-head-text">
-            <h3 class="tp-title">Probador Interactivo (W15)</h3>
-            <p class="tp-sub">Simula decisiones y altera recursos en caliente sin afectar el inventario real.</p>
+    <div class="tp">
+      <!-- PROBADOR -->
+      <section class="tp-section">
+        <header class="tp-section__head">
+          <div class="tp-section__text">
+            <h3 class="tp-section__title">Probador interactivo</h3>
+            <p class="tp-section__sub">Simula las respuestas del cliente y altera el stock en caliente. Nada de esto modifica tu inventario real.</p>
           </div>
           <div class="tp-actions">
-            <button type="button" class="tp-btn tp-btn--primary" (click)="runSimulation()" [disabled]="running()">
-              {{ running() ? 'Simulando...' : 'Simular' }}
-            </button>
             <button type="button" class="tp-btn" (click)="runSweep()" [disabled]="sweeping()">
               {{ sweeping() ? 'Barriendo...' : 'Barrido automático' }}
             </button>
+            <button type="button" class="tp-btn tp-btn--primary" (click)="runSimulation()" [disabled]="running()">
+              {{ running() ? 'Simulando...' : 'Simular' }}
+            </button>
+          </div>
+        </header>
+
+        <div class="tp-group">
+          <h4 class="tp-group__title">Respuestas simuladas</h4>
+          <div class="tp-fields">
+            @for (dec of decisions; track dec.id) {
+              <div class="tp-field">
+                <span class="tp-field__label">{{ dec.label }} <code>d.{{ dec.key }}</code></span>
+                @if (dec.decision_type === 'opciones' && dec.options_json) {
+                  <app-dropdown
+                    [options]="optionDropdownItems(dec)"
+                    [value]="stringVal(simInputs[dec.key])"
+                    placeholder="Seleccionar opción..."
+                    (selectionChange)="simInputs[dec.key] = $event"
+                  ></app-dropdown>
+                } @else if (dec.decision_type === 'numero') {
+                  <div class="tp-input">
+                    <input type="number" step="any" [(ngModel)]="simInputs[dec.key]" />
+                    @if (dec.unit) { <span class="tp-input__affix">{{ dec.unit }}</span> }
+                  </div>
+                } @else {
+                  <input class="tp-plain-input" type="text" [(ngModel)]="simInputs[dec.key]" />
+                }
+              </div>
+            } @empty {
+              <p class="tp-muted">Este producto aún no tiene decisiones configuradas.</p>
+            }
           </div>
         </div>
 
-        <div class="tp-inputs">
-          <h4>Respuestas simuladas</h4>
-          @for (dec of decisions; track dec.id) {
-            <div class="tp-field">
-              <label>{{ dec.label }} (<code>d.{{ dec.key }}</code>)</label>
-              @if (dec.decision_type === 'opciones' && dec.options_json) {
-                <app-dropdown
-                  [options]="optionDropdownItems(dec)"
-                  [value]="stringVal(simInputs[dec.key])"
-                  placeholder="Seleccionar opción..."
-                  (selectionChange)="simInputs[dec.key] = $event"
-                ></app-dropdown>
-              } @else if (dec.decision_type === 'numero') {
-                <input type="number" step="any" [(ngModel)]="simInputs[dec.key]" />
-              } @else {
-                <input type="text" [(ngModel)]="simInputs[dec.key]" />
-              }
-            </div>
-          }
-
-          @if (resources.length > 0) {
-            <h4>Overrides de recursos en caliente (opcional)</h4>
-            <div class="tp-res-grid">
+        @if (resources.length > 0) {
+          <div class="tp-group">
+            <h4 class="tp-group__title">Stock en caliente <span class="tp-group__hint">(opcional · deja vacío para usar el real)</span></h4>
+            <div class="tp-fields">
               @for (res of resources; track res.id) {
                 <label class="tp-field">
-                  <span>{{ res.name }} (<code>r.{{ res.internal_name }}</code>)</span>
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder="Real"
-                    [(ngModel)]="resourceOverrides[res.internal_name]"
-                  />
+                  <span class="tp-field__label">{{ res.name }} <code>r.{{ res.internal_name }}</code></span>
+                  <div class="tp-input">
+                    <input type="number" step="any" placeholder="Real" [(ngModel)]="resourceOverrides[res.internal_name]" />
+                    <span class="tp-input__affix">{{ res.unit }}</span>
+                  </div>
                 </label>
               }
             </div>
-          }
-        </div>
+          </div>
+        }
 
         @if (simResult(); as sim) {
           <div class="tp-result">
             @if (sim.errors.length > 0) {
-              <div class="tp-err-box">
-                <strong>Errores detectados durante la simulación:</strong>
+              <div class="tp-alert tp-alert--err">
+                <strong>Errores detectados durante la simulación</strong>
                 @for (err of sim.errors; track $index) {
                   <div>✕ {{ err }}</div>
                 }
@@ -86,36 +93,45 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
 
             <div class="tp-kpis">
               <div class="tp-kpi">
-                <span>Piso</span>
-                <strong>{{ formatCents(sim.cost.piso_cents) }}</strong>
+                <span class="tp-kpi__label">Piso</span>
+                <strong class="tp-kpi__value">{{ formatCents(sim.cost.piso_cents) }}</strong>
               </div>
               <div class="tp-kpi tp-kpi--accent">
-                <span>Objetivo</span>
-                <strong>{{ formatCents(sim.cost.objetivo_cents) }}</strong>
+                <span class="tp-kpi__label">Objetivo</span>
+                <strong class="tp-kpi__value">{{ formatCents(sim.cost.objetivo_cents) }}</strong>
               </div>
               <div class="tp-kpi">
-                <span>Rango</span>
-                <strong>{{ formatCents(sim.cost.rango_bajo_cents) }} – {{ formatCents(sim.cost.rango_alto_cents) }}</strong>
+                <span class="tp-kpi__label">Rango de cotización</span>
+                <strong class="tp-kpi__value">{{ formatCents(sim.cost.rango_bajo_cents) }} – {{ formatCents(sim.cost.rango_alto_cents) }}</strong>
               </div>
               <div class="tp-kpi">
-                <span>Plazo estimado</span>
-                <strong>{{ sim.lead_time.estimated_days }} días</strong>
+                <span class="tp-kpi__label">Plazo estimado</span>
+                <strong class="tp-kpi__value">{{ sim.lead_time.estimated_days }} {{ sim.lead_time.estimated_days === 1 ? 'día' : 'días' }}</strong>
               </div>
             </div>
 
             <div class="tp-path">
-              <strong>Ruta recorrida:</strong>
-              @for (step of sim.visited_path; track step.node_id; let last = $last) {
-                <span class="tp-step">{{ step.title }}</span>
-                @if (!last) { <span>→</span> }
-              }
+              <span class="tp-path__label">Ruta recorrida</span>
+              <div class="tp-path__steps">
+                @for (step of sim.visited_path; track step.node_id; let last = $last) {
+                  <span class="tp-step">{{ step.title }}</span>
+                  @if (!last) { <span class="tp-path__arrow">→</span> }
+                } @empty {
+                  <span class="tp-muted">El grafo no tiene nodo de inicio.</span>
+                }
+              </div>
             </div>
 
-            <!-- Desglose técnico: variables, consumos, costos y reglas -->
-            <div class="tp-details-grid">
+            @if (sim.warnings.length > 0) {
+              <div class="tp-alert tp-alert--warn">
+                @for (w of sim.warnings; track $index) { <div>⚠ {{ w }}</div> }
+              </div>
+            }
+
+            <div class="tp-details">
               @if (objectEntries(sim.evaluated_variables).length > 0) {
-                <div class="tp-detail-box">
-                  <h5>Variables evaluadas</h5>
+                <div class="tp-detail">
+                  <h5 class="tp-detail__title">Variables evaluadas</h5>
                   @for (kv of objectEntries(sim.evaluated_variables); track kv[0]) {
                     <div class="tp-kv"><code>v.{{ kv[0] }}</code><span>{{ kv[1] }}</span></div>
                   }
@@ -123,8 +139,8 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
               }
 
               @if (objectEntries(sim.evaluated_consumptions).length > 0) {
-                <div class="tp-detail-box">
-                  <h5>Consumos de recursos</h5>
+                <div class="tp-detail">
+                  <h5 class="tp-detail__title">Consumo de recursos</h5>
                   @for (kv of objectEntries(sim.evaluated_consumptions); track kv[0]) {
                     <div class="tp-kv"><code>r.{{ kv[0] }}</code><span>{{ kv[1] }}</span></div>
                   }
@@ -132,8 +148,8 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
               }
 
               @if (sim.cost.desglose.length > 0) {
-                <div class="tp-detail-box">
-                  <h5>Desglose de costos</h5>
+                <div class="tp-detail">
+                  <h5 class="tp-detail__title">Desglose de costos</h5>
                   @for (item of sim.cost.desglose; track $index) {
                     <div class="tp-kv"><span>{{ item.label }}</span><strong>{{ formatCents(item.amount_cents) }}</strong></div>
                   }
@@ -141,72 +157,84 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
                 </div>
               }
 
-              @if (sim.rule_report.triggered_actions.length > 0) {
-                <div class="tp-detail-box">
-                  <h5>Reglas disparadas ({{ sim.rule_report.triggered_actions.length }})</h5>
-                  @for (act of sim.rule_report.triggered_actions; track $index) {
-                    <div class="tp-kv"><span>{{ act.rule_name }}</span><code>{{ act.action_type }}</code></div>
-                  }
-                </div>
-              }
-            </div>
-
-            @if (sim.warnings.length > 0) {
-              <div class="tp-warn-box">
-                @for (w of sim.warnings; track $index) { <div>⚠ {{ w }}</div> }
+              <div class="tp-detail">
+                <h5 class="tp-detail__title">Plazo por etapa</h5>
+                @for (st of sim.lead_time.stages; track st.stage_id) {
+                  <div class="tp-kv"><span>{{ st.name }}</span><span>{{ st.work_hours }} h + {{ st.wait_hours }} h espera</span></div>
+                } @empty {
+                  <div class="tp-muted">Sin etapas configuradas.</div>
+                }
+                @if (sim.lead_time.rule_extra_days > 0) {
+                  <div class="tp-kv"><span>Días extra por reglas</span><span>+{{ sim.lead_time.rule_extra_days }}</span></div>
+                }
               </div>
-            }
+
+              <div class="tp-detail">
+                <h5 class="tp-detail__title">Reglas disparadas ({{ sim.rule_report.triggered_actions.length }})</h5>
+                @for (act of sim.rule_report.triggered_actions; track $index) {
+                  <div class="tp-kv"><span>{{ act.rule_name }}</span><code>{{ act.action_type }}</code></div>
+                } @empty {
+                  <div class="tp-muted">Ninguna regla se cumplió con estas respuestas.</div>
+                }
+              </div>
+            </div>
           </div>
         }
 
         @if (sweepReport(); as sw) {
-          <div class="tp-sweep">
+          <div class="tp-alert" [class.tp-alert--err]="sw.error_cases_count > 0" [class.tp-alert--ok]="sw.error_cases_count === 0">
             <div>
               <strong>Barrido:</strong> {{ sw.total_combinations }} combinaciones ·
               {{ sw.reached_end_count }} llegaron a Fin ·
               {{ sw.covered_node_ids.length }}/{{ sw.total_nodes }} nodos cubiertos ·
               {{ sw.error_cases_count }} con errores
             </div>
-            @if (sw.error_cases_count > 0) {
-              <div class="tp-sweep-errs">
-                @for (c of sw.cases; track $index) {
-                  @if (c.errors.length > 0) {
-                    <div>✕ Caso #{{ $index + 1 }}: {{ c.errors.join(' | ') }}</div>
-                  }
-                }
-              </div>
+            @for (c of sw.cases; track $index) {
+              @if (c.errors.length > 0) {
+                <div>✕ Caso #{{ $index + 1 }}: {{ c.errors.join(' | ') }}</div>
+              }
             }
           </div>
         }
       </section>
 
-      <!-- COLUMNA DERECHA: VALIDACIÓN Y PUBLICACIÓN INMUTABLE (W16) -->
-      <section class="tp-card">
-        <div class="tp-head">
-          <div class="tp-head-text">
-            <h3 class="tp-title">Validación y Publicación (W16)</h3>
-            <p class="tp-sub">Congela un snapshot JSONB inmutable con huella SHA-256.</p>
+      <hr class="tp-divider" />
+
+      <!-- VALIDACIÓN Y PUBLICACIÓN -->
+      <section class="tp-section">
+        <header class="tp-section__head">
+          <div class="tp-section__text">
+            <h3 class="tp-section__title">Validación y publicación</h3>
+            <p class="tp-section__sub">Al publicar se congela una copia inmutable de la versión con huella SHA-256. Los encargos en curso nunca cambian.</p>
           </div>
           <button type="button" class="tp-btn" (click)="runValidation()">Revalidar</button>
-        </div>
+        </header>
 
         @if (validation(); as val) {
           <div class="tp-status" [class.tp-status--ok]="val.valid" [class.tp-status--err]="!val.valid">
-            {{ val.valid ? '✓ Listo para publicar (0 errores bloqueantes)' : '✕ ' + val.errors.length + ' error(es) bloqueante(s) impiden publicar' }}
+            {{ val.valid ? '✓ Listo para publicar · 0 errores bloqueantes' : '✕ ' + val.errors.length + ' error(es) bloqueante(s) impiden publicar' }}
+            @if (val.warnings.length > 0) {
+              <span class="tp-status__warn">· {{ val.warnings.length }} advertencia(s)</span>
+            }
           </div>
 
-          @for (err of val.errors; track $index) {
-            <div class="tp-item tp-item--err">
-              <span class="tp-item__msg">{{ err.message }}</span>
-              <button type="button" class="tp-link" (click)="goToTab.emit(err.section)">Ir a corregir</button>
-            </div>
-          }
-
-          @for (warn of val.warnings; track $index) {
-            <div class="tp-item tp-item--warn">
-              <span class="tp-item__msg">⚠ {{ warn.message }}</span>
-              <button type="button" class="tp-link" (click)="goToTab.emit(warn.section)">Revisar</button>
-            </div>
+          @if (val.errors.length > 0 || val.warnings.length > 0) {
+            <ul class="tp-findings">
+              @for (err of val.errors; track $index) {
+                <li class="tp-finding tp-finding--err">
+                  <span class="tp-finding__dot"></span>
+                  <span class="tp-finding__msg">{{ err.message }}</span>
+                  <button type="button" class="tp-link" (click)="goToTab.emit(err.section)">Ir a corregir</button>
+                </li>
+              }
+              @for (warn of val.warnings; track $index) {
+                <li class="tp-finding tp-finding--warn">
+                  <span class="tp-finding__dot"></span>
+                  <span class="tp-finding__msg">{{ warn.message }}</span>
+                  <button type="button" class="tp-link" (click)="goToTab.emit(warn.section)">Revisar</button>
+                </li>
+              }
+            </ul>
           }
         }
 
@@ -218,10 +246,10 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
               (click)="publish()"
               [disabled]="publishing() || !validation()?.valid"
             >
-              {{ publishing() ? 'Publicando...' : 'Publicar versión inmutable (SHA-256)' }}
+              {{ publishing() ? 'Publicando...' : 'Publicar versión inmutable' }}
             </button>
           } @else {
-            <button type="button" class="tp-btn tp-btn--primary tp-btn--full" (click)="cloneToNewDraft()">
+            <button type="button" class="tp-btn tp-btn--primary" (click)="cloneToNewDraft()">
               + Crear nuevo borrador v(N+1)
             </button>
           }
@@ -229,9 +257,9 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
 
         @if (publishResult(); as pub) {
           @if (pub.published) {
-            <div class="tp-pub-ok">
+            <div class="tp-alert tp-alert--ok">
               <strong>¡Versión v{{ pub.version_number }} publicada!</strong>
-              <div>SHA-256: <code>{{ pub.sha_hash }}</code></div>
+              <div class="tp-hash">SHA-256: <code>{{ pub.sha_hash }}</code></div>
             </div>
           }
         }
@@ -239,53 +267,80 @@ import { DropdownComponent, DropdownOption } from '../../../../shared/components
     </div>
   `,
   styles: [`
-    :host { display: block; width: 100%; box-sizing: border-box; }
+    :host { display: block; width: 100%; }
     * { box-sizing: border-box; }
-    .tp-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.25rem; width: 100%; align-items: start; }
-    @media (max-width: 1120px) { .tp-grid { grid-template-columns: minmax(0, 1fr); } }
-    .tp-card { background: #fff; border: 1px solid #DCE3DF; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; min-width: 0; overflow: visible; }
-    .tp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
-    .tp-head-text { min-width: 0; flex: 1; }
-    .tp-title { margin: 0; font-size: 1.05rem; color: #1F4032; }
-    .tp-sub { margin: 0.2rem 0 0; font-size: 0.82rem; color: #5B6E65; }
+    .tp { display: flex; flex-direction: column; width: 100%; max-width: 1100px; }
+    .tp-section { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+    .tp-section__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    .tp-section__text { min-width: 0; flex: 1; }
+    .tp-section__title { margin: 0; font-size: 1.05rem; color: #1F4032; }
+    .tp-section__sub { margin: 0.25rem 0 0; font-size: 0.82rem; color: #5B6E65; line-height: 1.45; }
+    .tp-divider { border: none; border-top: 1px solid #DCE3DF; margin: 1.75rem 0; width: 100%; }
     .tp-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .tp-btn { border: 1px solid #DCE3DF; background: #fff; color: #1F4032; border-radius: 8px; padding: 0.5rem 0.85rem; font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+
+    .tp-btn { border: 1px solid #DCE3DF; background: #fff; color: #1F4032; border-radius: 8px; padding: 0.55rem 1rem; font-weight: 600; font-size: 0.84rem; cursor: pointer; white-space: nowrap; }
+    .tp-btn:hover:not(:disabled) { border-color: #1F4032; }
     .tp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .tp-btn--primary { background: #1F4032; color: #fff; border-color: #1F4032; }
-    .tp-btn--rust { background: #A14827; color: #fff; border-color: #A14827; width: 100%; padding: 0.7rem; white-space: normal; text-align: center; }
-    .tp-btn--full { width: 100%; padding: 0.7rem; }
-    .tp-inputs { display: flex; flex-direction: column; gap: 0.65rem; min-width: 0; }
-    .tp-inputs h4 { margin: 0.3rem 0 0; font-size: 0.85rem; color: #1F4032; }
-    .tp-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; color: #2D4037; min-width: 0; }
-    .tp-field input { width: 100%; min-width: 0; height: 38px; padding: 0.45rem 0.65rem; border: 1.5px solid #DCE3DF; border-radius: 8px; font-size: 0.85rem; }
-    .tp-field input:focus { outline: none; border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.1); }
-    .tp-res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.65rem; }
-    .tp-result { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
-    .tp-err-box { padding: 0.7rem 0.85rem; background: #FDECE8; border: 1px solid #E8B5A5; border-radius: 8px; color: #A14827; font-size: 0.8rem; display: flex; flex-direction: column; gap: 0.25rem; }
-    .tp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.55rem; }
-    .tp-kpi { background: #FAFBF9; border: 1px solid #DCE3DF; border-radius: 8px; padding: 0.65rem; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.75rem; min-width: 0; }
-    .tp-kpi--accent { background: #EAF4EE; border-color: #1F4032; }
-    .tp-kpi strong { font-size: 0.94rem; color: #1F4032; word-break: break-word; }
-    .tp-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.8rem; }
-    .tp-step { background: #EAF4EE; color: #1F4032; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: 600; }
-    .tp-details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.65rem; }
-    .tp-detail-box { background: #FAFBF9; border: 1px solid #E5EBE7; border-radius: 8px; padding: 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-    .tp-detail-box h5 { margin: 0 0 0.2rem; font-size: 0.78rem; color: #1F4032; text-transform: uppercase; letter-spacing: 0.03em; }
-    .tp-kv { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: #36473F; }
-    .tp-kv--total { border-top: 1px solid #DCE3DF; padding-top: 0.3rem; margin-top: 0.2rem; color: #1F4032; }
-    .tp-warn-box { padding: 0.6rem; background: #FFF5E6; border-radius: 8px; font-size: 0.8rem; color: #8A5300; }
-    .tp-sweep { padding: 0.7rem; background: #F4F7F5; border-radius: 8px; font-size: 0.82rem; color: #1F4032; display: flex; flex-direction: column; gap: 0.35rem; }
-    .tp-sweep-errs { color: #A14827; font-size: 0.78rem; display: flex; flex-direction: column; gap: 0.2rem; }
-    .tp-status { padding: 0.65rem 0.85rem; border-radius: 8px; font-weight: 600; font-size: 0.84rem; }
-    .tp-status--ok { background: #EAF4EE; color: #1F4032; }
+    .tp-btn--primary:hover:not(:disabled) { background: #163025; }
+    .tp-btn--rust { background: #A14827; color: #fff; border-color: #A14827; padding: 0.65rem 1.4rem; }
+    .tp-btn--rust:hover:not(:disabled) { background: #863B1F; border-color: #863B1F; }
+
+    .tp-group { display: flex; flex-direction: column; gap: 0.6rem; }
+    .tp-group__title { margin: 0; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #607269; }
+    .tp-group__hint { text-transform: none; letter-spacing: 0; font-weight: 400; color: #8C9690; }
+    .tp-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.85rem 1rem; }
+    .tp-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+    .tp-field__label { font-size: 0.8rem; color: #2D4037; font-weight: 500; }
+    .tp-field__label code { font-size: 0.74rem; color: #8C9690; font-weight: 400; margin-left: 0.2rem; }
+    .tp-input { display: flex; align-items: center; height: 38px; border: 1.5px solid #DCE3DF; border-radius: 8px; background: #fff; overflow: hidden; }
+    .tp-input:focus-within { border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.1); }
+    .tp-input input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; padding: 0 0.65rem; font-size: 0.86rem; background: transparent; }
+    .tp-input__affix { padding: 0 0.65rem 0 0; font-size: 0.8rem; color: #607269; white-space: nowrap; }
+    .tp-plain-input { width: 100%; height: 38px; padding: 0 0.65rem; border: 1.5px solid #DCE3DF; border-radius: 8px; font-size: 0.86rem; }
+    .tp-plain-input:focus { outline: none; border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.1); }
+    .tp-muted { color: #8C9690; font-size: 0.8rem; margin: 0; }
+
+    .tp-result { display: flex; flex-direction: column; gap: 1rem; padding-top: 0.25rem; }
+    .tp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.65rem; }
+    .tp-kpi { background: #F6F8F7; border-radius: 10px; padding: 0.75rem 0.9rem; display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+    .tp-kpi--accent { background: #EBF2EE; box-shadow: inset 3px 0 0 #1F4032; }
+    .tp-kpi__label { font-size: 0.74rem; color: #607269; }
+    .tp-kpi__value { font-size: 1.05rem; color: #1F4032; word-break: break-word; }
+
+    .tp-path { display: flex; flex-direction: column; gap: 0.4rem; }
+    .tp-path__label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #607269; }
+    .tp-path__steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+    .tp-path__arrow { color: #8C9690; }
+    .tp-step { background: #EBF2EE; color: #1F4032; padding: 0.25rem 0.6rem; border-radius: 6px; font-weight: 600; font-size: 0.8rem; }
+
+    .tp-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem 1.5rem; padding-top: 0.5rem; border-top: 1px dashed #DCE3DF; }
+    .tp-detail { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; padding-top: 0.5rem; }
+    .tp-detail__title { margin: 0 0 0.2rem; font-size: 0.74rem; font-weight: 700; color: #1F4032; text-transform: uppercase; letter-spacing: 0.04em; }
+    .tp-kv { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; font-size: 0.8rem; color: #36473F; padding: 0.15rem 0; }
+    .tp-kv code { font-size: 0.76rem; color: #A14827; }
+    .tp-kv--total { border-top: 1px solid #DCE3DF; padding-top: 0.4rem; margin-top: 0.2rem; color: #1F4032; font-weight: 600; }
+
+    .tp-alert { padding: 0.7rem 0.9rem; border-radius: 8px; font-size: 0.82rem; display: flex; flex-direction: column; gap: 0.25rem; background: #F4F7F5; color: #1F4032; }
+    .tp-alert--err { background: #FDECE8; color: #A14827; }
+    .tp-alert--warn { background: #FFF5E6; color: #8A5300; }
+    .tp-alert--ok { background: #EBF2EE; color: #1F4032; }
+    .tp-hash { word-break: break-all; }
+
+    .tp-status { padding: 0.7rem 0.9rem; border-radius: 8px; font-weight: 600; font-size: 0.86rem; }
+    .tp-status--ok { background: #EBF2EE; color: #1F4032; }
     .tp-status--err { background: #FDECE8; color: #A14827; }
-    .tp-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; padding: 0.55rem 0.7rem; border-radius: 8px; font-size: 0.8rem; }
-    .tp-item__msg { min-width: 0; flex: 1; word-break: break-word; }
-    .tp-item--err { background: #FFF6F4; border: 1px solid #E8B5A5; color: #A14827; }
-    .tp-item--warn { background: #FFF9EE; border: 1px solid #F3D19E; color: #8A5300; }
+    .tp-status__warn { font-weight: 500; color: #8A5300; margin-left: 0.25rem; }
+    .tp-findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+    .tp-finding { display: flex; align-items: center; gap: 0.7rem; padding: 0.65rem 0.25rem; border-bottom: 1px solid #EEF2F0; font-size: 0.82rem; }
+    .tp-finding__dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .tp-finding--err .tp-finding__dot { background: #A14827; }
+    .tp-finding--warn .tp-finding__dot { background: #D99A2B; }
+    .tp-finding--err .tp-finding__msg { color: #7A3219; }
+    .tp-finding--warn .tp-finding__msg { color: #6B4A10; }
+    .tp-finding__msg { flex: 1; min-width: 0; word-break: break-word; }
     .tp-link { border: none; background: transparent; color: #1F4032; font-weight: 600; text-decoration: underline; cursor: pointer; font-size: 0.78rem; white-space: nowrap; flex-shrink: 0; }
-    .tp-pub-footer { margin-top: 0.25rem; }
-    .tp-pub-ok { padding: 0.75rem; background: #EAF4EE; border: 1px solid #1F4032; border-radius: 8px; font-size: 0.8rem; word-break: break-all; }
+    .tp-pub-footer { display: flex; justify-content: flex-start; }
   `],
 })
 export class TesterPublishPanelComponent implements OnChanges {
@@ -331,10 +386,7 @@ export class TesterPublishPanelComponent implements OnChanges {
   }
 
   optionDropdownItems(dec: ProductDecision): DropdownOption[] {
-    return (dec.options_json || []).map((opt) => ({
-      value: opt.clave,
-      label: opt.etiqueta,
-    }));
+    return (dec.options_json || []).map((opt) => ({ value: opt.clave, label: opt.etiqueta }));
   }
 
   stringVal(val: unknown): string {
@@ -348,7 +400,7 @@ export class TesterPublishPanelComponent implements OnChanges {
   private cleanOverrides(): Record<string, number> {
     const out: Record<string, number> = {};
     for (const [k, v] of Object.entries(this.resourceOverrides)) {
-      if (v !== null && v !== undefined && !Number.isNaN(Number(v)) && String(v) !== '') {
+      if (v !== null && v !== undefined && String(v) !== '' && !Number.isNaN(Number(v))) {
         out[k] = Number(v);
       }
     }

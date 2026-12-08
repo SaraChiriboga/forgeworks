@@ -32,55 +32,117 @@ import { RuleActionsEditorComponent } from '../rule-actions-editor/rule-actions-
   standalone: true,
   imports: [CommonModule, FormsModule, ConditionNodeComponent, RuleActionsEditorComponent],
   template: `
-    <div class="rules-panel">
-      <div class="rules-panel__toolbar">
+    <div class="rp">
+      <header class="rp__toolbar">
         <div>
-          <h3 class="rules-panel__title">Reglas de negocio</h3>
-          <p class="rules-panel__subtitle">
-            Define condiciones anidadas (Y / O / NO / si) y acciones automáticas ordenadas por prioridad.
+          <h3 class="rp__title">{{ editorOpen() ? (editingRuleId() ? 'Editar regla' : 'Nueva regla de negocio') : 'Reglas de negocio' }}</h3>
+          <p class="rp__subtitle">
+            @if (editorOpen()) {
+              Configura la regla en 3 pasos: dale un nombre, define cuándo aplica y qué acciones dispara.
+            } @else {
+              Define condiciones y acciones automáticas (recargos, plazos, bloqueos o avisos) ordenadas por prioridad.
+            }
           </p>
         </div>
         @if (isDraft && !editorOpen()) {
-          <button type="button" class="rules-panel__primary-btn" (click)="openNewRule()">
-            + Nueva regla
-          </button>
+          <button type="button" class="rp__primary-btn" (click)="openNewRule()">+ Nueva regla</button>
         }
-      </div>
+        @if (editorOpen()) {
+          <button type="button" class="rp__ghost-btn" (click)="closeEditor()">← Volver al listado</button>
+        }
+      </header>
 
       @if (errorMsg()) {
-        <div class="rules-panel__alert">{{ errorMsg() }}</div>
+        <div class="rp__alert">{{ errorMsg() }}</div>
       }
 
       @if (editorOpen()) {
-        <div class="rules-editor">
-          <div class="rules-editor__top">
-            <input
-              class="rules-editor__name"
-              type="text"
-              [ngModel]="ruleName()"
-              (ngModelChange)="ruleName.set($event)"
-              placeholder="Nombre de la regla (ej. Mesa larga sin entrega exprés)"
-            />
-            <label class="rules-editor__toggle">
-              <input
-                type="checkbox"
-                [ngModel]="ruleActive()"
-                (ngModelChange)="ruleActive.set($event)"
-              />
-              Activa
-            </label>
-          </div>
+        <div class="re">
+          <!-- PASO 1: NOMBRE Y ESTADO -->
+          <section class="re__step">
+            <div class="re__step-head">
+              <span class="re__step-num">1</span>
+              <h4 class="re__step-title">Identificación</h4>
+            </div>
+            <div class="re__top">
+              <label class="re__name-field">
+                <span>Nombre descriptivo de la regla</span>
+                <input
+                  class="re__name"
+                  type="text"
+                  [ngModel]="ruleName()"
+                  (ngModelChange)="ruleName.set($event)"
+                  placeholder="Ej. Recargo y tiempo extra por acabado manual"
+                />
+              </label>
+              <label class="re__toggle">
+                <input
+                  type="checkbox"
+                  [ngModel]="ruleActive()"
+                  (ngModelChange)="ruleActive.set($event)"
+                />
+                <span>Regla activa</span>
+              </label>
+            </div>
+          </section>
 
-          <div class="rules-editor__nl-card">
-            <div class="rules-editor__nl-header">
-              <span>Lectura en lenguaje natural</span>
-              <span class="rules-editor__budget" [class.is-invalid]="!astValidation().valid">
-                Profundidad: {{ astValidation().maxDepth }}/{{ maxDepth }} · Nodos: {{ astValidation().nodeCount }}/{{ maxNodes }}
+          <hr class="re__divider" />
+
+          <!-- PASO 2: CONDICIÓN -->
+          <section class="re__step">
+            <div class="re__step-head">
+              <span class="re__step-num">2</span>
+              <h4 class="re__step-title">SI se cumple esta condición...</h4>
+            </div>
+
+            <app-condition-node
+              [node]="draftCondition()"
+              [depth]="1"
+              [refOptions]="refOptions()"
+              [resourceOptions]="resourceOptions()"
+              [decisionOptionsMap]="decisionOptionsMap()"
+              [canDelete]="false"
+              (nodeChange)="draftCondition.set($event)"
+            ></app-condition-node>
+          </section>
+
+          <hr class="re__divider" />
+
+          <!-- PASO 3: ACCIONES -->
+          <section class="re__step">
+            <div class="re__step-head">
+              <span class="re__step-num">3</span>
+              <h4 class="re__step-title">ENTONCES ejecutar estas acciones...</h4>
+            </div>
+
+            <app-rule-actions-editor
+              [actions]="draftActions()"
+              [decisions]="decisions"
+              (actionsChange)="draftActions.set($event)"
+            ></app-rule-actions-editor>
+          </section>
+
+          <hr class="re__divider" />
+
+          <!-- RESUMEN EN LENGUAJE NATURAL -->
+          <div class="re__summary">
+            <div class="re__summary-head">
+              <span>Resumen legible de tu regla</span>
+              <span class="re__budget" [class.is-invalid]="!astValidation().valid">
+                Profundidad {{ astValidation().maxDepth }}/{{ maxDepth }} · Nodos {{ astValidation().nodeCount }}/{{ maxNodes }}
               </span>
             </div>
-            <p class="rules-editor__nl-text">{{ naturalLanguagePreview() }}</p>
+            <p class="re__summary-text">
+              <strong>SI</strong> {{ naturalLanguagePreview() }}
+            </p>
+            <div class="re__summary-actions">
+              <strong>ENTONCES:</strong>
+              @for (act of draftActions(); track $index) {
+                <span class="re__summary-pill">{{ formatAction(act) }}</span>
+              }
+            </div>
             @if (astValidation().errors.length > 0) {
-              <ul class="rules-editor__errors">
+              <ul class="re__errors">
                 @for (err of astValidation().errors; track $index) {
                   <li>{{ err }}</li>
                 }
@@ -88,35 +150,15 @@ import { RuleActionsEditorComponent } from '../rule-actions-editor/rule-actions-
             }
           </div>
 
-          <div class="rules-editor__section">
-            <h4>Cuando se cumpla...</h4>
-            <app-condition-node
-              [node]="draftCondition()"
-              [depth]="1"
-              [refOptions]="refOptions()"
-              [resourceOptions]="resourceOptions()"
-              [canDelete]="false"
-              (nodeChange)="draftCondition.set($event)"
-            ></app-condition-node>
-          </div>
-
-          <div class="rules-editor__section">
-            <app-rule-actions-editor
-              [actions]="draftActions()"
-              [decisions]="decisions"
-              (actionsChange)="draftActions.set($event)"
-            ></app-rule-actions-editor>
-          </div>
-
-          <div class="rules-editor__footer">
-            <button type="button" class="rules-panel__ghost-btn" (click)="runQuickPreview()" [disabled]="!astValidation().valid">
+          <div class="re__footer">
+            <button type="button" class="rp__ghost-btn" (click)="runQuickPreview()" [disabled]="!astValidation().valid">
               Probar condición
             </button>
-            <div class="rules-editor__footer-right">
-              <button type="button" class="rules-panel__ghost-btn" (click)="closeEditor()">Cancelar</button>
+            <div class="re__footer-right">
+              <button type="button" class="rp__ghost-btn" (click)="closeEditor()">Cancelar</button>
               <button
                 type="button"
-                class="rules-panel__primary-btn"
+                class="rp__primary-btn"
                 [disabled]="saving() || !astValidation().valid || !ruleName().trim()"
                 (click)="saveRule()"
               >
@@ -126,47 +168,50 @@ import { RuleActionsEditorComponent } from '../rule-actions-editor/rule-actions-
           </div>
 
           @if (previewResult() !== null) {
-            <div class="rules-editor__preview">
-              <strong>Resultado prueba (contexto vacío):</strong>
+            <div class="re__preview">
+              <strong>Prueba con contexto vacío:</strong>
               <span [class.is-true]="previewResult()" [class.is-false]="!previewResult()">
                 {{ previewResult() ? 'SE CUMPLE (true)' : 'NO SE CUMPLE (false)' }}
               </span>
               @if (previewTrace()?.error) {
-                <span class="rules-editor__preview-err">({{ previewTrace()?.error }})</span>
+                <span class="re__preview-err">({{ previewTrace()?.error }})</span>
               }
             </div>
           }
         </div>
       } @else {
         @if (loading()) {
-          <p class="rules-panel__empty">Cargando reglas...</p>
+          <p class="rp__empty">Cargando reglas...</p>
         } @else if (rules().length === 0) {
-          <div class="rules-panel__empty-box">
+          <div class="rp__empty-box">
             <p>Aún no hay reglas configuradas en esta versión.</p>
+            @if (isDraft) {
+              <button type="button" class="rp__primary-btn" (click)="openNewRule()">+ Crear primera regla</button>
+            }
           </div>
         } @else {
-          <div class="rules-list">
+          <div class="rp__list">
             @for (rule of rules(); track rule.id; let idx = $index) {
-              <div class="rule-card" [class.rule-card--inactive]="!rule.is_active">
-                <div class="rule-card__head">
-                  <div class="rule-card__meta">
-                    <span class="rule-card__priority">#{{ rule.priority }}</span>
-                    <strong class="rule-card__name">{{ rule.name }}</strong>
-                    <span class="rule-card__status">{{ rule.is_active ? 'Activa' : 'Inactiva' }}</span>
+              <div class="rule-row" [class.rule-row--inactive]="!rule.is_active">
+                <div class="rule-row__head">
+                  <div class="rule-row__meta">
+                    <span class="rule-row__priority">#{{ rule.priority }}</span>
+                    <strong class="rule-row__name">{{ rule.name }}</strong>
+                    <span class="rule-row__status">{{ rule.is_active ? 'Activa' : 'Inactiva' }}</span>
                   </div>
                   @if (isDraft) {
-                    <div class="rule-card__controls">
-                      <button type="button" class="rules-panel__mini-btn" [disabled]="idx === 0" (click)="moveRule(idx, -1)">↑</button>
-                      <button type="button" class="rules-panel__mini-btn" [disabled]="idx === rules().length - 1" (click)="moveRule(idx, 1)">↓</button>
-                      <button type="button" class="rules-panel__mini-btn" (click)="editRule(rule)">Editar</button>
-                      <button type="button" class="rules-panel__mini-btn rules-panel__mini-btn--danger" (click)="deleteRule(rule)">Eliminar</button>
+                    <div class="rule-row__controls">
+                      <button type="button" class="rp__mini-btn" [disabled]="idx === 0" (click)="moveRule(idx, -1)" title="Subir prioridad">↑</button>
+                      <button type="button" class="rp__mini-btn" [disabled]="idx === rules().length - 1" (click)="moveRule(idx, 1)" title="Bajar prioridad">↓</button>
+                      <button type="button" class="rp__mini-btn" (click)="editRule(rule)">Editar</button>
+                      <button type="button" class="rp__mini-btn rp__mini-btn--danger" (click)="deleteRule(rule)">Eliminar</button>
                     </div>
                   }
                 </div>
-                <p class="rule-card__nl">{{ formatCondition(rule.condition_json) }}</p>
-                <div class="rule-card__actions">
+                <p class="rule-row__nl"><strong>SI</strong> {{ formatCondition(rule.condition_json) }}</p>
+                <div class="rule-row__actions">
                   @for (act of rule.actions; track $index) {
-                    <span class="rule-card__badge">{{ formatAction(act) }}</span>
+                    <span class="rule-row__badge">{{ formatAction(act) }}</span>
                   }
                 </div>
               </div>
@@ -177,84 +222,113 @@ import { RuleActionsEditorComponent } from '../rule-actions-editor/rule-actions-
     </div>
   `,
   styles: [`
-    .rules-panel { display: flex; flex-direction: column; gap: 1rem; }
-    .rules-panel__toolbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
-    .rules-panel__title { margin: 0; font-size: 1.05rem; color: #1F4032; }
-    .rules-panel__subtitle { margin: 0.2rem 0 0; font-size: 0.85rem; color: #607269; }
-    .rules-panel__primary-btn {
-      padding: 0.5rem 1rem; border-radius: 8px; border: none; background: #1F4032;
-      color: #fff; font-weight: 600; font-size: 0.85rem; cursor: pointer;
+    :host { display: block; width: 100%; }
+    * { box-sizing: border-box; }
+    .rp { display: flex; flex-direction: column; gap: 1.1rem; width: 100%; max-width: 1100px; }
+    .rp__toolbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    .rp__title { margin: 0; font-size: 1.05rem; color: #1F4032; }
+    .rp__subtitle { margin: 0.25rem 0 0; font-size: 0.82rem; color: #5B6E65; }
+    .rp__primary-btn {
+      padding: 0.55rem 1.05rem; border-radius: 8px; border: none; background: #1F4032;
+      color: #fff; font-weight: 600; font-size: 0.84rem; cursor: pointer;
     }
-    .rules-panel__primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .rules-panel__ghost-btn {
+    .rp__primary-btn:hover:not(:disabled) { background: #163025; }
+    .rp__primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .rp__ghost-btn {
       padding: 0.5rem 0.9rem; border-radius: 8px; border: 1px solid #DCE3DF;
-      background: #fff; color: #1F4032; font-weight: 500; font-size: 0.85rem; cursor: pointer;
+      background: #fff; color: #1F4032; font-weight: 600; font-size: 0.82rem; cursor: pointer;
     }
-    .rules-panel__alert {
-      padding: 0.65rem 0.9rem; border-radius: 8px; background: #FEF2F2;
-      border: 1px solid #FECACA; color: #991B1B; font-size: 0.85rem;
+    .rp__ghost-btn:hover:not(:disabled) { border-color: #1F4032; }
+    .rp__alert {
+      padding: 0.65rem 0.9rem; border-radius: 8px; background: #FDECE8;
+      color: #A14827; font-size: 0.84rem;
     }
-    .rules-editor {
-      border: 1px solid #DCE3DF; border-radius: 10px; padding: 1rem; background: #FAFBF9;
-      display: flex; flex-direction: column; gap: 1rem;
+
+    .re { display: flex; flex-direction: column; }
+    .re__step { display: flex; flex-direction: column; gap: 0.75rem; }
+    .re__step-head { display: flex; align-items: center; gap: 0.55rem; }
+    .re__step-num {
+      width: 24px; height: 24px; border-radius: 50%; background: #1F4032; color: #fff;
+      font-size: 0.78rem; font-weight: 700; display: inline-grid; place-content: center; flex-shrink: 0;
     }
-    .rules-editor__top { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-    .rules-editor__name {
-      flex: 1; min-width: 260px; height: 38px; padding: 0 0.75rem;
-      border: 1px solid #DCE3DF; border-radius: 8px; font-size: 0.92rem;
+    .re__step-title { margin: 0; font-size: 0.92rem; color: #1F4032; font-weight: 600; }
+    .re__divider { border: none; border-top: 1px solid #E5EBE7; margin: 1.35rem 0; width: 100%; }
+
+    .re__top { display: flex; gap: 1.25rem; align-items: flex-end; flex-wrap: wrap; }
+    .re__name-field { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 260px; font-size: 0.78rem; color: #2D4037; font-weight: 500; }
+    .re__name {
+      height: 40px; padding: 0 0.75rem; border: 1.5px solid #DCE3DF; border-radius: 10px;
+      font-size: 0.9rem; color: #231F20; background: #fff;
     }
-    .rules-editor__toggle { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: #1F4032; font-weight: 500; }
-    .rules-editor__nl-card {
-      background: #fff; border: 1px solid #DCE3DF; border-left: 4px solid #A14827;
-      border-radius: 8px; padding: 0.75rem 0.9rem;
+    .re__name:focus { outline: none; border-color: #1F4032; box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.12); }
+    .re__toggle {
+      display: inline-flex; align-items: center; gap: 0.5rem; height: 40px;
+      font-size: 0.84rem; color: #1F4032; font-weight: 500; cursor: pointer;
     }
-    .rules-editor__nl-header {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #607269;
+
+    .re__summary {
+      background: #FAF9F5; border-left: 4px solid #A14827; border-radius: 0 10px 10px 0;
+      padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.45rem;
     }
-    .rules-editor__budget { font-variant-numeric: tabular-nums; color: #1F4032; }
-    .rules-editor__budget.is-invalid { color: #B91C1C; }
-    .rules-editor__nl-text { margin: 0.45rem 0 0; font-size: 0.92rem; color: #1F4032; line-height: 1.45; }
-    .rules-editor__errors { margin: 0.5rem 0 0; padding-left: 1.2rem; color: #B91C1C; font-size: 0.8rem; }
-    .rules-editor__section h4 { margin: 0 0 0.5rem; font-size: 0.88rem; color: #1F4032; }
-    .rules-editor__footer { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-    .rules-editor__footer-right { display: flex; gap: 0.5rem; }
-    .rules-editor__preview {
-      padding: 0.6rem 0.85rem; border-radius: 8px; background: #fff; border: 1px solid #DCE3DF;
-      font-size: 0.84rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;
+    .re__summary-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #607269;
     }
-    .rules-editor__preview .is-true { color: #15803D; font-weight: 700; }
-    .rules-editor__preview .is-false { color: #A14827; font-weight: 700; }
-    .rules-editor__preview-err { color: #B91C1C; font-size: 0.8rem; }
-    .rules-list { display: flex; flex-direction: column; gap: 0.75rem; }
-    .rule-card {
-      border: 1px solid #DCE3DF; border-radius: 10px; padding: 0.85rem 1rem; background: #fff;
-      display: flex; flex-direction: column; gap: 0.5rem;
+    .re__budget { font-variant-numeric: tabular-nums; color: #1F4032; }
+    .re__budget.is-invalid { color: #A14827; }
+    .re__summary-text { margin: 0; font-size: 0.88rem; color: #1F4032; line-height: 1.45; }
+    .re__summary-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; font-size: 0.82rem; color: #1F4032; }
+    .re__summary-pill {
+      padding: 0.2rem 0.6rem; border-radius: 999px; background: #FBEFE9;
+      color: #A14827; font-size: 0.76rem; font-weight: 600;
     }
-    .rule-card--inactive { opacity: 0.65; }
-    .rule-card__head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .rule-card__meta { display: flex; align-items: center; gap: 0.5rem; }
-    .rule-card__priority {
-      font-variant-numeric: tabular-nums; font-size: 0.78rem; font-weight: 700;
-      padding: 0.15rem 0.45rem; border-radius: 5px; background: #E7EFEA; color: #1F4032;
+    .re__errors { margin: 0.3rem 0 0; padding-left: 1.15rem; color: #A14827; font-size: 0.8rem; }
+
+    .re__footer { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.1rem; }
+    .re__footer-right { display: flex; gap: 0.5rem; }
+    .re__preview {
+      margin-top: 0.75rem; padding: 0.65rem 0.85rem; border-radius: 8px; background: #F4F7F5;
+      font-size: 0.82rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;
     }
-    .rule-card__name { color: #1F4032; font-size: 0.94rem; }
-    .rule-card__status { font-size: 0.75rem; color: #607269; }
-    .rule-card__controls { display: flex; gap: 0.3rem; }
-    .rules-panel__mini-btn {
-      padding: 0.25rem 0.55rem; border-radius: 6px; border: 1px solid #DCE3DF;
-      background: #F4F7F5; color: #1F4032; font-size: 0.76rem; cursor: pointer;
+    .re__preview .is-true { color: #1F4032; font-weight: 700; }
+    .re__preview .is-false { color: #A14827; font-weight: 700; }
+    .re__preview-err { color: #A14827; font-size: 0.78rem; }
+
+    .rp__list { display: flex; flex-direction: column; }
+    .rule-row {
+      padding: 0.95rem 0.25rem; border-bottom: 1px solid #E5EBE7;
+      display: flex; flex-direction: column; gap: 0.45rem;
     }
-    .rules-panel__mini-btn--danger { color: #B91C1C; background: #FEF2F2; border-color: #FECACA; }
-    .rule-card__nl { margin: 0; font-size: 0.86rem; color: #364940; }
-    .rule-card__actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-    .rule-card__badge {
-      padding: 0.2rem 0.55rem; border-radius: 999px; background: #FBF3EE;
-      border: 1px solid #EBD3C5; color: #A14827; font-size: 0.76rem; font-weight: 500;
+    .rule-row--inactive { opacity: 0.6; }
+    .rule-row__head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .rule-row__meta { display: flex; align-items: center; gap: 0.5rem; }
+    .rule-row__priority {
+      font-variant-numeric: tabular-nums; font-size: 0.76rem; font-weight: 700;
+      padding: 0.15rem 0.5rem; border-radius: 5px; background: #EBF2EE; color: #1F4032;
     }
-    .rules-panel__empty-box {
-      padding: 2rem; text-align: center; border: 1px dashed #DCE3DF; border-radius: 10px; color: #607269;
+    .rule-row__name { color: #1F4032; font-size: 0.94rem; }
+    .rule-row__status { font-size: 0.74rem; color: #607269; }
+    .rule-row__controls { display: flex; gap: 0.35rem; }
+    .rp__mini-btn {
+      padding: 0.28rem 0.6rem; border-radius: 6px; border: 1px solid #DCE3DF;
+      background: #fff; color: #1F4032; font-size: 0.76rem; font-weight: 500; cursor: pointer;
     }
+    .rp__mini-btn:hover:not(:disabled) { border-color: #1F4032; background: #F4F7F5; }
+    .rp__mini-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .rp__mini-btn--danger { color: #A14827; border-color: #E8C5B8; }
+    .rp__mini-btn--danger:hover { background: #FBEFE9; border-color: #A14827; }
+    .rule-row__nl { margin: 0; font-size: 0.85rem; color: #364940; }
+    .rule-row__actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .rule-row__badge {
+      padding: 0.2rem 0.6rem; border-radius: 999px; background: #FBEFE9;
+      color: #A14827; font-size: 0.76rem; font-weight: 500;
+    }
+    .rp__empty { color: #607269; font-size: 0.85rem; }
+    .rp__empty-box {
+      padding: 2.25rem 1rem; text-align: center; border-top: 1px solid #E5EBE7; color: #607269;
+      display: flex; flex-direction: column; align-items: center; gap: 0.85rem;
+    }
+    .rp__empty-box p { margin: 0; font-size: 0.88rem; }
   `],
 })
 export class RulesPanelComponent implements OnChanges {
@@ -280,13 +354,16 @@ export class RulesPanelComponent implements OnChanges {
   ruleActive = signal(true);
   draftCondition = signal<ConditionNode>(this.createDefaultCondition());
   draftActions = signal<RuleAction[]>([
-    { action_type: 'aviso', params_json: { severity: 'info', message: '' }, sort_order: 0 },
+    { action_type: 'ajustar_precio', params_json: { mode: 'fixed_cents', amount: 0, label: '' }, sort_order: 0 },
   ]);
 
   previewResult = signal<boolean | null>(null);
   previewTrace = signal<EvaluationTrace | null>(null);
 
+  private inputsTick = signal(0);
+
   labels = computed<LabelDictionary>(() => {
+    this.inputsTick();
     const decs: Record<string, string> = {};
     const decOpts: Record<string, Record<string, string>> = {};
     for (const d of this.decisions) {
@@ -303,34 +380,50 @@ export class RulesPanelComponent implements OnChanges {
     return { decisions: decs, decisionOptions: decOpts, variables: vars, resources: ress };
   });
 
+  decisionOptionsMap = computed<Record<string, DropdownOption[]>>(() => {
+    this.inputsTick();
+    const map: Record<string, DropdownOption[]> = {};
+    for (const d of this.decisions) {
+      if (d.decision_type === 'opciones' && d.options_json?.length) {
+        map[d.key] = d.options_json.map((o) => ({ value: o.clave, label: o.etiqueta, subtitle: o.clave }));
+      }
+    }
+    return map;
+  });
+
   refOptions = computed<DropdownOption[]>(() => {
+    this.inputsTick();
     const opts: DropdownOption[] = [];
     for (const d of this.decisions) {
-      opts.push({ value: `d:${d.key}`, label: `d.${d.key} — ${d.label}` });
+      opts.push({ value: `d:${d.key}`, label: d.label, subtitle: `Decisión · d.${d.key}` });
       if (d.decision_type === 'opciones') {
-        opts.push({ value: `d:${d.key}:etiquetas`, label: `d.${d.key}.etiquetas — Etiquetas de ${d.label}` });
+        opts.push({ value: `d:${d.key}:etiquetas`, label: `Etiquetas de ${d.label}`, subtitle: `d.${d.key}.etiquetas` });
       }
     }
     for (const v of this.variables) {
-      opts.push({ value: `v:${v.key}`, label: `v.${v.key}${v.description ? ` — ${v.description}` : ''}` });
+      opts.push({ value: `v:${v.key}`, label: v.description || `v.${v.key}`, subtitle: `Variable · v.${v.key}` });
     }
     for (const r of this.resources) {
-      opts.push({ value: `r:${r.internal_name}:disponible`, label: `r.${r.internal_name}.disponible — ${r.name}` });
+      opts.push({ value: `r:${r.internal_name}:disponible`, label: `${r.name} (disponible)`, subtitle: `Recurso · r.${r.internal_name}` });
       if (r.resource_type === 'capacidad') {
-        opts.push({ value: `r:${r.internal_name}:libre`, label: `r.${r.internal_name}.libre — ${r.name} (libre)` });
+        opts.push({ value: `r:${r.internal_name}:libre`, label: `${r.name} (libre)`, subtitle: `Capacidad · r.${r.internal_name}` });
       }
     }
     return opts;
   });
 
-  resourceOptions = computed<DropdownOption[]>(() =>
-    this.resources.map((r) => ({ value: r.internal_name, label: `${r.name} (${r.internal_name})` }))
-  );
+  resourceOptions = computed<DropdownOption[]>(() => {
+    this.inputsTick();
+    return this.resources.map((r) => ({ value: r.internal_name, label: r.name, subtitle: `r.${r.internal_name}` }));
+  });
 
   astValidation = computed(() => validateConditionAst(this.draftCondition()));
   naturalLanguagePreview = computed(() => translateConditionToSpanish(this.draftCondition(), this.labels()));
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['decisions'] || changes['variables'] || changes['resources']) {
+      this.inputsTick.update((n) => n + 1);
+    }
     if (changes['versionId'] && this.versionId) {
       this.loadRules();
     }
@@ -357,7 +450,7 @@ export class RulesPanelComponent implements OnChanges {
     this.ruleActive.set(true);
     this.draftCondition.set(this.createDefaultCondition());
     this.draftActions.set([
-      { action_type: 'aviso', params_json: { severity: 'info', message: '' }, sort_order: 0 },
+      { action_type: 'ajustar_precio', params_json: { mode: 'fixed_cents', amount: 0, label: '' }, sort_order: 0 },
     ]);
     this.previewResult.set(null);
     this.previewTrace.set(null);
@@ -455,13 +548,14 @@ export class RulesPanelComponent implements OnChanges {
   }
 
   private createDefaultCondition(): ConditionNode {
+    const firstDec = this.decisions[0]?.key || '';
     return {
       type: 'group',
       operator: 'y',
       children: [
         {
           type: 'comparison',
-          left: { type: 'ref', namespace: 'd', key: '' },
+          left: { type: 'ref', namespace: 'd', key: firstDec },
           operator: '=',
           right: { type: 'literal', value: '' },
         },

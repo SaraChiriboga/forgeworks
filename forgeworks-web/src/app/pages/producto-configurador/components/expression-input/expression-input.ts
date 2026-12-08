@@ -21,51 +21,61 @@ import { ConditionNodeComponent } from '../condition-node/condition-node';
   ],
   template: `
     <div class="expr-input" [class.expr-input--nested]="expr.type === 'if' || expr.type === 'arithmetic'">
-      <select
-        class="expr-input__kind"
-        [ngModel]="expr.type"
-        (ngModelChange)="changeKind($event)"
-        title="Tipo de operando"
-      >
-        <option value="ref">Ref (d/v/r)</option>
-        <option value="literal">Valor</option>
-        <option value="call">consumo()</option>
-        <option value="arithmetic">Aritmética</option>
-        <option value="if" [disabled]="depth >= 9">si(...)</option>
-      </select>
+      <div class="expr-input__kind">
+        <app-dropdown
+          [options]="kindOptions"
+          [value]="expr.type"
+          (selectionChange)="changeKind($any($event))"
+          placeholder="Tipo..."
+        ></app-dropdown>
+      </div>
 
       @if (expr.type === 'ref') {
         <div class="expr-input__ref">
           <app-dropdown
             [options]="refOptions"
             [searchable]="true"
-            [ngModel]="refSelectionValue"
-            (ngModelChange)="onRefSelect($event)"
-            placeholder="Elegir referencia..."
+            [value]="refSelectionValue"
+            (selectionChange)="onRefSelect($event)"
+            placeholder="Elegir decisión, variable o recurso..."
           ></app-dropdown>
         </div>
       }
 
       @if (expr.type === 'literal') {
-        <input
-          class="expr-input__literal"
-          type="text"
-          [ngModel]="literalDisplay"
-          (ngModelChange)="onLiteralChange($event)"
-          placeholder="Valor (número o texto)"
-        />
+        @if (suggestedLiteralOptions.length > 0) {
+          <div class="expr-input__ref">
+            <app-dropdown
+              [options]="suggestedLiteralOptions"
+              [searchable]="true"
+              [value]="literalDisplay"
+              (selectionChange)="onLiteralChange($event)"
+              placeholder="Elegir opción..."
+            ></app-dropdown>
+          </div>
+        } @else {
+          <input
+            class="expr-input__literal"
+            type="text"
+            [ngModel]="literalDisplay"
+            (ngModelChange)="onLiteralChange($event)"
+            placeholder="Escribe un número o texto..."
+          />
+        }
       }
 
       @if (expr.type === 'call') {
         <div class="expr-input__call">
           <span class="expr-input__fn-tag">consumo(</span>
-          <app-dropdown
-            [options]="resourceOptions"
-            [searchable]="true"
-            [ngModel]="callResourceKey"
-            (ngModelChange)="onCallResourceChange($event)"
-            placeholder="Recurso..."
-          ></app-dropdown>
+          <div class="expr-input__call-dd">
+            <app-dropdown
+              [options]="resourceOptions"
+              [searchable]="true"
+              [value]="callResourceKey"
+              (selectionChange)="onCallResourceChange($event)"
+              placeholder="Elegir recurso..."
+            ></app-dropdown>
+          </div>
           <span class="expr-input__fn-tag">)</span>
         </div>
       }
@@ -79,16 +89,13 @@ import { ConditionNodeComponent } from '../condition-node/condition-node';
             [resourceOptions]="resourceOptions"
             (exprChange)="updateArith('left', $event)"
           ></app-expression-input>
-          <select
-            class="expr-input__op"
-            [ngModel]="expr.operator"
-            (ngModelChange)="updateArithOp($event)"
-          >
-            <option value="+">+</option>
-            <option value="-">-</option>
-            <option value="*">*</option>
-            <option value="/">/</option>
-          </select>
+          <div class="expr-input__op">
+            <app-dropdown
+              [options]="arithOpOptions"
+              [value]="expr.operator"
+              (selectionChange)="updateArithOp($any($event))"
+            ></app-dropdown>
+          </div>
           <app-expression-input
             [expr]="expr.right"
             [depth]="depth + 1"
@@ -108,6 +115,7 @@ import { ConditionNodeComponent } from '../condition-node/condition-node';
               [depth]="depth + 1"
               [refOptions]="refOptions"
               [resourceOptions]="resourceOptions"
+              [decisionOptionsMap]="decisionOptionsMap"
               [canDelete]="false"
               (nodeChange)="updateIfCondition($event)"
             ></app-condition-node>
@@ -137,77 +145,79 @@ import { ConditionNodeComponent } from '../condition-node/condition-node';
     </div>
   `,
   styles: [`
+    :host { display: block; min-width: 0; flex: 1; }
+    * { box-sizing: border-box; }
     .expr-input {
       display: flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.45rem;
       flex-wrap: wrap;
+      min-width: 0;
     }
     .expr-input--nested {
       flex-direction: column;
       align-items: stretch;
       width: 100%;
-      padding: 0.5rem;
-      background: rgba(31, 64, 50, 0.03);
-      border: 1px dashed #DCE3DF;
-      border-radius: 6px;
+      padding: 0.65rem;
+      background: #FAFBF9;
+      border: 1px dashed #CBD6D0;
+      border-radius: 10px;
     }
-    .expr-input__kind,
-    .expr-input__op {
-      height: 34px;
-      padding: 0 0.5rem;
-      border: 1px solid #DCE3DF;
-      border-radius: 6px;
-      background: #fff;
-      font-size: 0.8rem;
-      color: #1F4032;
-      font-weight: 500;
-    }
-    .expr-input__ref {
-      min-width: 190px;
-      flex: 1;
-    }
+    .expr-input__kind { width: 132px; flex-shrink: 0; }
+    .expr-input__op { width: 76px; flex-shrink: 0; }
+    .expr-input__ref { min-width: 185px; flex: 1; }
     .expr-input__literal {
-      height: 34px;
-      padding: 0 0.6rem;
-      border: 1px solid #DCE3DF;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      min-width: 120px;
+      height: 38px;
+      padding: 0 0.7rem;
+      border: 1.5px solid #DCE3DF;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      min-width: 140px;
+      flex: 1;
+      background: #fff;
+      color: #231F20;
+    }
+    .expr-input__literal:focus {
+      outline: none;
+      border-color: #1F4032;
+      box-shadow: 0 0 0 2px rgba(31, 64, 50, 0.12);
     }
     .expr-input__call {
       display: flex;
       align-items: center;
-      gap: 0.3rem;
+      gap: 0.35rem;
+      flex: 1;
       min-width: 210px;
     }
+    .expr-input__call-dd { flex: 1; min-width: 140px; }
     .expr-input__fn-tag {
       font-family: monospace;
       font-size: 0.82rem;
       color: #A14827;
-      font-weight: 600;
+      font-weight: 700;
     }
     .expr-input__arith {
       display: flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.45rem;
       flex-wrap: wrap;
+      width: 100%;
     }
     .expr-input__if {
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.6rem;
       margin-top: 0.25rem;
     }
     .expr-input__if-row {
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.3rem;
     }
     .expr-input__if-label {
       font-size: 0.72rem;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: #A14827;
     }
   `],
@@ -217,7 +227,26 @@ export class ExpressionInputComponent {
   @Input() depth = 1;
   @Input() refOptions: DropdownOption[] = [];
   @Input() resourceOptions: DropdownOption[] = [];
+  @Input() suggestedLiteralOptions: DropdownOption[] = [];
+  @Input() decisionOptionsMap: Record<string, DropdownOption[]> = {};
   @Output() exprChange = new EventEmitter<ExpressionNode>();
+
+  arithOpOptions: DropdownOption[] = [
+    { value: '+', label: '+' },
+    { value: '-', label: '−' },
+    { value: '*', label: '×' },
+    { value: '/', label: '÷' },
+  ];
+
+  get kindOptions(): DropdownOption[] {
+    return [
+      { value: 'ref', label: 'Dato (d/v/r)' },
+      { value: 'literal', label: 'Valor fijo' },
+      { value: 'call', label: 'consumo()' },
+      { value: 'arithmetic', label: 'Cálculo (+−×÷)' },
+      { value: 'if', label: 'Condicional si()', disabled: this.depth >= 9 },
+    ];
+  }
 
   get refSelectionValue(): string {
     if (this.expr.type !== 'ref') return '';

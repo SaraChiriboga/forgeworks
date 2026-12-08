@@ -1059,11 +1059,6 @@ button, input, a {
     color: #3E4742;
     cursor: pointer;
 
-    input[type='checkbox'] {
-      accent-color: v.$color-forest;
-      width: 15px;
-      height: 15px;
-    }
   }
 
   &__decision-dynamic-box {
