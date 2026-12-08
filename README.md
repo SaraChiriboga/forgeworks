@@ -11,8 +11,6 @@
 
 El motor no tiene reglas de carpintería ni de floristería cableadas en el código fuente: cada taller define sus **recursos y lotes físicos** (consumibles, perecederos con caducidad y capacidad), sus **decisiones, variables derivadas, consumos, reglas AST, modelo de costos, etapas de producción y grafo de flujo**, publica una **versión inmutable (snapshot SHA-256)** y el motor ejecuta cada encargo de cliente en tiempo real con **reservas atómicas (`FOR UPDATE` + FEFO)** y **re-encaminamiento en vivo vía Server-Sent Events (SSE)**.
 
-> Este `README.md` (rama `final-develop`) funciona como **guía técnica de uso** y **guía de estudio profundo**: explica paso a paso cómo operar el sistema de inicio a fin usando los dos rubros reales precargados, incluye todos los **valores matemáticos esperados exactos** y justifica **qué ocurre por detrás a nivel de código fuente**.
-
 ---
 
 ## Tabla de Contenidos
