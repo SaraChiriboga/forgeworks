@@ -8,6 +8,7 @@ class Product < BaseModel
     column description : String?
     column base_price_cents : Int64
     column is_active : Bool = true
+    column published_version_id : Int64?
   end
 
   def active? : Bool

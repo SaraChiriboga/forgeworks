@@ -14,10 +14,9 @@ class Resource < BaseModel
     column is_active : Bool = true
 
     belongs_to workshop : Workshop
+    has_many resource_lots : ResourceLot
+    has_many resource_substitutes : ResourceSubstitute
   end
-
-  has_many resource_lots : ResourceLot
-  has_many resource_substitutes : ResourceSubstitute
 
   def consumible? : Bool
     resource_type == "consumible"

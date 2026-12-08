@@ -591,6 +591,42 @@
             ></app-rules-panel>
           }
         </section>
+      } @else if (activeTab() === 'costos') {
+        <section class="pc__panel pc__panel--full" style="padding: 1.25rem; overflow-y: auto;">
+          @if (selectedVersionId(); as verId) {
+            <app-cost-stages-panel
+              [versionId]="verId"
+              [isDraft]="canEdit()"
+              [resources]="workshopResources()"
+            ></app-cost-stages-panel>
+          }
+        </section>
+      } @else if (activeTab() === 'grafo') {
+        <section class="pc__panel pc__panel--full" style="padding: 1.25rem; overflow-y: auto;">
+          @if (selectedVersionId(); as verId) {
+            <app-graph-canvas-panel
+              [versionId]="verId"
+              [isDraft]="canEdit()"
+              [decisions]="decisions()"
+            ></app-graph-canvas-panel>
+          }
+        </section>
+      } @else if (activeTab() === 'publicar') {
+        <section class="pc__panel pc__panel--full" style="padding: 1.25rem; overflow-y: auto;">
+          @if (selectedVersionId(); as verId) {
+            @if (product(); as prod) {
+              <app-tester-publish-panel
+                [versionId]="verId"
+                [productId]="prod.id"
+                [isDraft]="canEdit()"
+                [decisions]="decisions()"
+                [resources]="workshopResources()"
+                (goToTab)="setTab($any($event))"
+                (versionChanged)="loadProduct(prod.id)"
+              ></app-tester-publish-panel>
+            }
+          }
+        </section>
       } @else {
         <!-- CONTENEDOR LISTO PARA PRÓXIMAS HISTORIAS (SPRINT 3 Y 4) -->
         <section class="pc__panel pc__panel--full">

@@ -1,7 +1,7 @@
 class SaveProduct < Product::SaveOperation
   param_key :product
 
-  permit_columns name, code, category, description, base_price_cents, is_active
+  permit_columns name, code, category, description, base_price_cents, is_active, published_version_id
 
   before_save do
     validate_required name, code, category, base_price_cents

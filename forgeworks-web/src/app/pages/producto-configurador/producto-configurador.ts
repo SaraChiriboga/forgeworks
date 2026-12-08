@@ -16,6 +16,9 @@ import { InventoryService, Resource } from '../../core/services/inventory.servic
 import { validateExpressionSyntax, ExpressionValidationResult } from '../../core/utils/expression-validator';
 import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown/dropdown.component';
 import { RulesPanelComponent } from './components/rules-panel/rules-panel';
+import { CostStagesPanelComponent } from './components/cost-stages-panel/cost-stages-panel.component';
+import { GraphCanvasPanelComponent } from './components/graph-canvas-panel/graph-canvas-panel.component';
+import { TesterPublishPanelComponent } from './components/tester-publish-panel/tester-publish-panel.component';
 
 type StudioTab = 'decisiones' | 'variables' | 'costos' | 'reglas' | 'grafo' | 'publicar';
 
@@ -39,7 +42,15 @@ interface ConfirmDialogState {
 @Component({
   selector: 'app-producto-configurador',
   standalone: true,
-  imports: [FormsModule, RouterLink, DropdownComponent, RulesPanelComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    DropdownComponent,
+    RulesPanelComponent,
+    CostStagesPanelComponent,
+    GraphCanvasPanelComponent,
+    TesterPublishPanelComponent
+  ],
   templateUrl: './producto-configurador.html',
   styleUrl: './producto-configurador.scss'
 })
