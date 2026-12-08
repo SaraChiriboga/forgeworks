@@ -558,13 +558,13 @@ class FlowEngineService
       rescue ex : ResourceReservationService::InsufficientStockError
         # Stock se agotó justo antes de aceptar: reencaminar automáticamente al paso editable
         extra_warnings << "El stock cambió antes de confirmar: #{ex.message} Te mostramos las alternativas disponibles."
-        first_decision = reachable_nodes.find { |n| n.node_type == "decision" } ||
-                         snapshot.nodes.find { |n| n.node_type == "decision" }
+        first_step = reachable_nodes.find { |n| n.node_type == "paso" } ||
+                     snapshot.nodes.find { |n| n.node_type == "paso" }
 
         AppDatabase.transaction do
           updated_instance = SaveInstance.update!(
             instance,
-            current_node_id: first_decision.try(&.id) || instance.current_node_id,
+            current_node_id: first_step.try(&.id) || instance.current_node_id,
             status: "en_curso"
           )
 
@@ -589,8 +589,8 @@ class FlowEngineService
       end
 
     when "adjust"
-      decision_nodes = reachable_nodes.select { |n| n.node_type == "decision" }
-      target_decision = decision_nodes.last? || snapshot.nodes.find { |n| n.node_type == "decision" }
+      step_nodes = reachable_nodes.select { |n| n.node_type == "paso" }
+      target_step = step_nodes.last? || snapshot.nodes.find { |n| n.node_type == "paso" }
 
       AppDatabase.transaction do
         quote = upsert_quote_for_instance(instance.id, snapshot, eval_output)
@@ -602,7 +602,7 @@ class FlowEngineService
 
         updated_instance = SaveInstance.update!(
           instance,
-          current_node_id: target_decision.try(&.id) || instance.current_node_id,
+          current_node_id: target_step.try(&.id) || instance.current_node_id,
           status: "en_curso"
         )
 

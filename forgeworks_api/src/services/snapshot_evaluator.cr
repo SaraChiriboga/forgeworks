@@ -229,6 +229,49 @@ class SnapshotEvaluator
       end
     end
 
+    # Aviso automático de suficiencia de stock por consumo evaluado (incluyendo sustitutos)
+    shortages = [] of {Resource, Float64, Float64}
+    evaluated_cons.each do |res_name, qty|
+      next if qty <= 0.0
+      res = resources_by_name[res_name]?
+      next unless res
+      avail = resource_avail[res_name]? || 0.0
+      if avail + 1e-6 < qty
+        shortages << {res, qty, avail}
+      end
+    end
+
+    unless shortages.empty?
+      shortage_ids = shortages.map { |s| s[0].id }.uniq
+      subs_by_res = ResourceSubstituteQuery.new
+        .resource_id.in(shortage_ids)
+        .id.asc_order
+        .results
+        .group_by(&.resource_id)
+
+      shortages.each do |res, qty, avail|
+        covered_by_sub : {Resource, Float64}? = nil
+        (subs_by_res[res.id]? || [] of ResourceSubstitute).each do |sub|
+          sub_res = resources_by_id[sub.substitute_id]?
+          next unless sub_res && sub_res.is_active
+          sub_avail = resource_avail[sub_res.internal_name]? || 0.0
+          needed_sub = (qty * sub.factor).round(4)
+          if sub_avail + 1e-6 >= needed_sub
+            covered_by_sub = {sub_res, needed_sub}
+            break
+          end
+        end
+
+        msg = if cov = covered_by_sub
+                sub_res, needed_sub = cov
+                "Stock limitado de #{res.name} (se requieren #{qty.round(2)} #{res.unit}, disponibles #{avail.round(2)} #{res.unit}); se aplicará el sustituto #{sub_res.name} (#{needed_sub.round(2)} #{sub_res.unit})."
+              else
+                "Stock insuficiente de #{res.name}: se requieren #{qty.round(2)} #{res.unit}, disponibles #{avail.round(2)} #{res.unit}."
+              end
+        warnings << msg unless warnings.includes?(msg)
+      end
+    end
+
     lead_time = LeadTimeService.calculate(
       stages: snapshot.stages,
       eval_values: numeric_env,

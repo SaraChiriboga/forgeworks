@@ -108,4 +108,80 @@ describe ReroutingService do
       SseBroker.unsubscribe(step_b.instance_id, ch_b)
     end
   end
+
+  it "warns automatically on insufficient stock in simulator and flow, and returns to paso node on failed accept or adjust" do
+    workshop = Workshop::SaveOperation.create!(
+      name: "Taller Roble Stock #{Random.rand(10000)}",
+      id_gov: "GOV-ST-#{Random.rand(100000)}",
+      location: "Quito",
+      category: "carpinteria"
+    )
+    client = User::SaveOperation.create!(
+      name: "Cliente", last_name: "Roble", phone: "0990000019",
+      email: "roble_#{Random.rand(100000)}@test.com", encrypted_password: "hash", role: User::Role::Client
+    )
+
+    roble = SaveResource.create!(
+      workshop_id: workshop.id, name: "Madera de Roble", internal_name: "roble",
+      resource_type: "consumible", unit: "m2", cost_cents: 4500_i64, is_active: true
+    )
+    SaveResourceLot.create!(
+      resource_id: roble.id, lot_number: "L-R-LOW", quantity: 2.0,
+      received_at: Time.utc - 1.day, status: "active"
+    )
+
+    prod = SaveProduct.create!(
+      workshop_id: workshop.id, name: "Mesa Gigante", code: "MG-#{Random.rand(10000)}",
+      category: "muebles", base_price_cents: 10000_i64, is_active: true
+    )
+    ver = ProductVersionQuery.new.product_id(prod.id).first
+    dec_m2 = SaveProductDecision.create!(
+      product_version_id: ver.id, key: "metros", label: "Metros cuadrados", decision_type: "numero",
+      unit: "m2", required: true, sort_order: 1
+    )
+    SaveProductResourceConsumption.create!(product_version_id: ver.id, resource_id: roble.id, expression: "d.metros")
+    SaveCostModel.create!(
+      product_version_id: ver.id,
+      components_json: JSON.parse(%({"fixed_cost_cents": 1000, "labor_rate_cents_per_hour": 1500, "indirect_cost_bp": 0})),
+      margin_min_bp: 1000, margin_target_bp: 2000, craft_premium_cents: 0_i64,
+      range_band_bp: 500, rounding_step_cents: 100_i64, breakdown_visibility: "detailed"
+    )
+    n0 = SaveGraphNode.create!(product_version_id: ver.id, node_type: "inicio", title: "Inicio")
+    n1 = SaveGraphNode.create!(product_version_id: ver.id, node_type: "paso", title: "Medidas", decision_ids_json: JSON.parse("[#{dec_m2.id}]"))
+    n2 = SaveGraphNode.create!(product_version_id: ver.id, node_type: "cotizacion", title: "Cotización")
+    n3 = SaveGraphNode.create!(product_version_id: ver.id, node_type: "produccion", title: "Producción")
+    n4 = SaveGraphNode.create!(product_version_id: ver.id, node_type: "fin", title: "Fin")
+    SaveGraphEdge.create!(product_version_id: ver.id, source_node_id: n0.id, target_node_id: n1.id, is_default: true)
+    SaveGraphEdge.create!(product_version_id: ver.id, source_node_id: n1.id, target_node_id: n2.id, is_default: true)
+    SaveGraphEdge.create!(product_version_id: ver.id, source_node_id: n2.id, target_node_id: n3.id, is_default: true)
+    SaveGraphEdge.create!(product_version_id: ver.id, source_node_id: n3.id, target_node_id: n4.id, is_default: true)
+    VersionPublisher.publish(ver.id).published.should be_true
+
+    # 1. Simulador avisa automáticamente cuando se piden 10 m2 con solo 2 m2 disponibles
+    sim = SimulatorService.run(ver.id, {"metros" => JSON::Any.new(10.0)})
+    sim.warnings.any? { |w| w.includes?("Stock insuficiente de Madera de Roble") && w.includes?("10.0") && w.includes?("2.0") }.should be_true
+
+    # 2. Flujo cliente avisa al avanzar hacia cotización
+    started = FlowEngineService.start(prod.id, client)
+    quoted = FlowEngineService.advance(started.instance_id, {"metros" => JSON::Any.new(10.0)}, client)
+    quoted.status.should eq("cotizado")
+    quoted.warnings.any? { |w| w.includes?("Stock insuficiente de Madera de Roble") }.should be_true
+
+    # 3. Intentar aceptar bloquea la reserva y regresa al nodo 'paso' (no se queda en cotización)
+    after_accept = FlowEngineService.respond_quote(started.instance_id, client, "accept")
+    after_accept.status.should eq("en_curso")
+    after_accept.current_node.not_nil!.node_type.should eq("paso")
+    after_accept.current_node.not_nil!.id.should eq(n1.id)
+    ReservationQuery.new.instance_id(started.instance_id).select_count.should eq(0)
+
+    # 4. Ajustar con stock válido (1.5 m2) y pedir ajuste también vuelve al nodo 'paso'
+    quoted_ok = FlowEngineService.advance(started.instance_id, {"metros" => JSON::Any.new(1.5)}, client)
+    quoted_ok.status.should eq("cotizado")
+    quoted_ok.warnings.any? { |w| w.includes?("Stock insuficiente") }.should be_false
+
+    adjusted = FlowEngineService.respond_quote(started.instance_id, client, "adjust")
+    adjusted.status.should eq("en_curso")
+    adjusted.current_node.not_nil!.node_type.should eq("paso")
+    adjusted.current_node.not_nil!.id.should eq(n1.id)
+  end
 end

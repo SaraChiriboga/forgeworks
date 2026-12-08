@@ -114,7 +114,7 @@ class ReroutingService
                     elsif before_node && reach.reachable_nodes.any? { |n| n.id == before_node }
                       before_node
                     else
-                      reach.reachable_nodes.find { |n| n.node_type == "decision" || n.node_type == "cotizacion" }.try(&.id)
+                      reach.reachable_nodes.find { |n| n.node_type == "paso" || n.node_type == "cotizacion" }.try(&.id)
                     end
 
       after_node = new_node_id
@@ -127,8 +127,9 @@ class ReroutingService
       days_changed = after_days != before_days
       node_changed = after_node != before_node
       has_blocks = !eval_output.blocked_options.empty?
+      has_stock_shortage = eval_output.warnings.any? { |w| w.starts_with?("Stock insuficiente") }
 
-      if has_invalidation || price_changed || days_changed || node_changed || has_blocks
+      if has_invalidation || price_changed || days_changed || node_changed || has_blocks || has_stock_shortage
         changed = true
         new_node = after_node ? snapshot.nodes.find { |n| n.id == after_node } : nil
         new_status = case new_node.try(&.node_type)
