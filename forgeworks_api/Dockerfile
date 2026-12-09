@@ -18,9 +18,9 @@ RUN shards install --production --without-development
 # Copiar el código fuente completo de la API
 COPY . .
 
-# Compilar el servidor web principal y el ejecutor de tareas/migraciones en modo release
+# Compilar el servidor web en modo release y las tareas/migraciones de forma ligera para optimizar RAM/tiempo en Render
 RUN crystal build src/start_server.cr --release --no-debug -o bin/server
-RUN crystal build tasks.cr --release --no-debug -o bin/tasks
+RUN crystal build tasks.cr --no-debug -o bin/tasks
 
 # Script de entrada para migraciones automáticas al desplegar
 COPY docker/production_entrypoint.sh /app/entrypoint.sh

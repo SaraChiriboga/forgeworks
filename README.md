@@ -554,4 +554,9 @@ Principales suites de verificación en el backend:
 
 ### 7.2 Despliegue en Render (`render.yaml`)
 
-El archivo [`render.yaml`](render.yaml) aprovisiona la base PostgreSQL (`forgeworks-db`), el servicio Docker compilado en Crystal (`forgeworks-api` con migraciones automáticas) y el sitio estático Angular (`forgeworks-web` con reescritura `/* -> /index.html`). Para verificar SSE en producción, `CORSHandler` y `Api::Flows::Events` ya incluyen `X-Accel-Buffering: no`, `Vary: Origin`, `Last-Event-ID` y latidos `: keep-alive` cada 25 s.
+El archivo [`render.yaml`](render.yaml) aprovisiona un Blueprint completo sobre la rama `final-develop`:
+- **Base de datos PostgreSQL (`forgeworks-db`, plan `free`)**: enlazada automáticamente mediante `DATABASE_URL`.
+- **API REST Crystal/Lucky (`forgeworks-api`, Docker, plan `free`)**: ejecuta migraciones automáticas (`db.migrate`), corre el seed idempotente de los 2 rubros de demostración (`db.seed_demo_industries` con `RUN_SEEDS=true`) y resuelve su dominio público desde `RENDER_EXTERNAL_URL`.
+- **Frontend Angular 22 (`forgeworks-web`, Static Site)**: usa `NODE_VERSION=24.21.0`, genera `/env-config.js` en tiempo de build a partir de `API_HOST` (inyectado con `fromService`, o sobrescribible con `API_URL` en el dashboard de Render) y aplica reescritura SPA `/* -> /index.html`.
+
+Para verificar SSE en producción, `CORSHandler` y `Api::Flows::Events` incluyen `X-Accel-Buffering: no`, `Vary: Origin`, `Last-Event-ID` y latidos `: keep-alive` cada 25 s.

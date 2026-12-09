@@ -32,4 +32,9 @@ Signal::INT.trap do
   app_server.close
 end
 
+Signal::TERM.trap do
+  stop_expiration_job.set(true)
+  app_server.close
+end
+
 app_server.listen
